@@ -4,24 +4,69 @@
 
 
 const uint32_t SPI_CLOCK_HZ = 1000000;   // 1 MHz
-const uint16_t CMD_READ_ANGLE = 0xFFFF; // read | address 0x3FFF | parity.
 const int CS_PIN = 10;
 
-uint16_t readAngleRaw() {
+bool parityOk(uint16_t v) { return __builtin_parity(v) == 0; }  // even parity over all 16 bits
+
+uint16_t readDiagnostics() {
   SPI.beginTransaction(SPISettings(SPI_CLOCK_HZ, MSBFIRST, SPI_MODE1));
   digitalWrite(CS_PIN, LOW);
   
-  uint16_t reply = SPI.transfer16(CMD_READ_ANGLE);
+  SPI.transfer16(0x7FFD);          // request diagnostics/AGC
+  digitalWrite(CS_PIN, HIGH);
+  delayMicroseconds(1);
+
+  digitalWrite(CS_PIN, LOW);
+  uint16_t resp = SPI.transfer16(0xC000);  // NOP, returns the AGC register
+  digitalWrite(CS_PIN, HIGH);
+
+  SPI.endTransaction();  
+
+  uint8_t agc   = resp & 0xFF;          // 0 to 255
+  bool ocf      = resp & (1 << 8);      // offset compensation finished
+  bool cof      = resp & (1 << 9);      // CORDIC overflow
+  bool compLow  = resp & (1 << 10);     // field too strong
+  bool compHigh = resp & (1 << 11);     // field too weak
+  bool error    = resp & (1 << 14);     // previous command had an error
+
+  logPrintf("agc %d \r\n", (int) agc);
+  logPrintf("offset compensation finished %d \r\n", (int) ocf);
+  logPrintf("CORDIC overflow %d \r\n", (int) cof);
+  logPrintf("field too strong %d \r\n", (int) compLow);
+  logPrintf("field too weak %d \r\n", (int) compHigh);
+  logPrintf("error %d \r\n", (int) error);
+  return resp;
+}
+
+
+const uint16_t CMD_READ_ANGLE = 0xFFFF; // read | address 0x3FFF | parity.
+const uint16_t CMD_NOP = 0xC000; // 
+uint16_t readAngleRaw() {
+  static uint16_t lastAngle = 0;
+  SPI.beginTransaction(SPISettings(SPI_CLOCK_HZ, MSBFIRST, SPI_MODE1));
+//  digitalWrite(CS_PIN, LOW);
+  
+  digitalWrite(CS_PIN, LOW);  SPI.transfer16(CMD_READ_ANGLE); digitalWrite(CS_PIN, HIGH);
+  delayMicroseconds(1);
+  digitalWrite(CS_PIN, LOW);  uint16_t reply = SPI.transfer16(CMD_NOP); digitalWrite(CS_PIN, HIGH);
+
+  if (!parityOk(reply) ) { 
+    logPrintf("Parity error rotation encoder\r\n");
+    return lastAngle; 
+  }
+//  uint16_t reply = SPI.transfer16(CMD_READ_ANGLE);
   //uint16_t reply = 73;
   bool error = reply & 0x4000;            // error flag
   uint16_t angle = reply & 0x3FFF;        // 14-bit angle
 
   if(error) {
-    Serial.printf("Error flag rotation encoder\r\n");
+    logPrintf("Error flag rotation encoder\r\n");
   }
 
-  digitalWrite(CS_PIN, HIGH);
+//  digitalWrite(CS_PIN, HIGH);
   SPI.endTransaction();
+  logPrintf("Raw angle %d \r\n", (int) angle);
+  lastAngle = angle;
   return angle;
 }
 
@@ -45,20 +90,20 @@ void setup() {
 }
 
 int i = 0;
-const int XOFFSET = 50;
 void loop() {
   // uint16_t rawAngle = readAngleRaw();
-  // Serial.printf("Raw angle: %d  %d\r\n", (int) rawAngle, i++);
-  float angle = readAngleDeg()- 200.0 + 180.0;
+  // logPrintf("Raw angle: %d  %d\r\n", (int) rawAngle, i++);
+
+  float angle = readAngleDeg()- 180.2;
   if(angle < 0.0) {
     angle += 360.0;
   }
 
   angle -= 180.0;
-//  Serial.printf("L-Angle: %6.2f  \r\n", angle);
-//  Serial.printf("P-%6.2f:67.0\r\n", 4.0 * angle);
-  plot(4. * angle, 68 - angle);
+  plot(4. * angle, 60 - angle);
+  logPrintf("Angle %lf\r\n", angle);
 
+  const int XOFFSET = 50;
   int x;
   if(angle < 180.0) {
     x = (int) angle + XOFFSET;
@@ -68,11 +113,7 @@ void loop() {
 
   //Serial.printf("L-! %*s\r\n", x, "=");
   logPrintf(" %*s\r\n", x, "=");
-//  Serial.flush();
+//  readDiagnostics();
   delay(50);
-
-  // digitalWrite(LED_BUILTIN, HIGH);
-  // delay(100);
-  // digitalWrite(LED_BUILTIN, LOW);
 
 }

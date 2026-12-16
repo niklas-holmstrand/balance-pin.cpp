@@ -63,6 +63,11 @@ uint16_t readAngleRaw() {
     logPrintf("Error flag rotation encoder\r\n");
   }
 
+  if(abs(angle-lastAngle) > 50) {
+    logPrintf("Angle step %d %d\r\n", lastAngle, angle);
+  }
+
+
 //  digitalWrite(CS_PIN, HIGH);
   SPI.endTransaction();
   logPrintf("Raw angle %d \r\n", (int) angle);
@@ -90,18 +95,31 @@ void setup() {
 }
 
 int i = 0;
+static int32_t lastTime;
 void loop() {
+
+  // Delay, make sure to start on even intervals
+  static uint32_t next = micros();
+  next += 50000;
+  while ((int32_t)(micros() - next) < 0) {}
+
+//  delay(50);
+
+
+
   // uint16_t rawAngle = readAngleRaw();
   // logPrintf("Raw angle: %d  %d\r\n", (int) rawAngle, i++);
 
-  float angle = readAngleDeg()- 180.2;
+  float angle = readAngleDeg()+ 50.2;
   if(angle < 0.0) {
     angle += 360.0;
   }
 
   angle -= 180.0;
   plot(4. * angle, 60 - angle);
-  logPrintf("Angle %lf\r\n", angle);
+  uint32_t now = micros();
+  logPrintf("Angle %lf  dt=%d \r\n", angle, (int) (now - lastTime) );
+  lastTime = now;
 
   const int XOFFSET = 50;
   int x;
@@ -112,8 +130,7 @@ void loop() {
   }
 
   //Serial.printf("L-! %*s\r\n", x, "=");
-  logPrintf(" %*s\r\n", x, "=");
+//  logPrintf(" %*s\r\n", x, "=");
 //  readDiagnostics();
-  delay(50);
 
 }

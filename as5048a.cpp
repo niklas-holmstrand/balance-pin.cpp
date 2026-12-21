@@ -78,7 +78,7 @@ uint16_t readAngleRaw() {
 
 //  digitalWrite(CS_PIN, HIGH);
   SPI.endTransaction();
-  logPrintf("Raw angle %d \r\n", (int) angle);
+  //logPrintf("Raw angle %d \r\n", (int) angle);
   lastAngle = angle;
   return angle;
 }

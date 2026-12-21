@@ -12,6 +12,8 @@
 const int STEP_PIN = 2;
 const int DIR_PIN  = 3;
 const int EN_PIN   = 4;
+const int ENDSTOP_MIN_PIN = 5; 
+const int ENDSTOP_MAX_PIN = 6;
 
 // ---- Settings to adjust ----
 const int      RUN_CURRENT_PERCENT  = 40;   // 0-100 % of the driver's full-scale current. START LOW.
@@ -89,13 +91,15 @@ bool getDriverStatus() {
   if(status.standstill) {     statusStr.append("stand-still ");  }
 
   logPrintf("Status flags: %s \r\n", statusStr.c_str());
-  logPrintf("Current-scaling: %d \r\n", (int) status.current_scaling);
+  //logPrintf("Current-scaling: %d \r\n", (int) status.current_scaling);
   return false;
 }
 
 
 
 void motorSetup() {
+  pinMode(ENDSTOP_MIN_PIN, INPUT_PULLUP);
+  pinMode(ENDSTOP_MAX_PIN, INPUT_PULLUP);
   pinMode(STEP_PIN, OUTPUT);
   pinMode(DIR_PIN, OUTPUT);
   //pinMode(EN_PIN, OUTPUT);
@@ -149,8 +153,8 @@ void setup() {
 // const float    MAX_SPEED_RPS        = 32.0f; // cruise speed, revolutions per second
 // const float    ACCEL_RPS2           = 70.0f; // acceleration, revolutions per second^2
 // const float    MOVE_REVS            = 16.0f; // distance of each move
-const float    MAX_SPEED_RPS        = 8.0f; // cruise speed, revolutions per second
-const float    ACCEL_RPS2           = 16.0f; // acceleration, revolutions per second^2
+const float    MAX_SPEED_RPS        = 32.0f; // cruise speed, revolutions per second
+float    ACCEL_RPS2           = 16.0f; // acceleration, revolutions per second^2
 const float    MOVE_REVS            = 3.0f; // distance of each move
 
 
@@ -172,6 +176,17 @@ void loop() {
   inChar = getChar();
   if(inChar != NO_CHAR) {
     logPrintf("Got Character: <%c>", (char) inChar);
+
+    switch(inChar) {
+      case 'l':
+        ACCEL_RPS2 = ACCEL_RPS2 * 1.2;
+        logPrintf("Acceleration increased: %.2f", ACCEL_RPS2);
+        break;
+      case 'k':
+        ACCEL_RPS2 = ACCEL_RPS2 / 1.2;
+        logPrintf("Acceleration decreased: %.2f", ACCEL_RPS2);
+        break;
+    }
   }
 
 
@@ -195,7 +210,9 @@ void loop() {
   angle -= 180.0;
   plot(4. * angle, 60 - angle);
   uint32_t now = micros();
-  logPrintf("Angle %lf  dt=%d \r\n", angle, (int) (now - lastTime) );
+//  logPrintf("Angle %lf  dt=%d \r\n", angle, (int) (now - lastTime) );
+  int periodMs = (int) ((now - lastTime)/1000);
+  logPrintf("period=%d ms fq=%lf \r\n", periodMs , 1000. / (double) periodMs );
   lastTime = now;
 
 /////////////////////////////////////////////////////////////////////////////
@@ -237,8 +254,8 @@ void loop() {
   // delay(PAUSE_MS);
 ///////////////////////////////////////////////////////////////////
 
-  logPrintf("Cycle done");
   getDriverStatus();
+//  logPrintf("End switches min: %d max %d", (int) digitalRead(ENDSTOP_MIN_PIN), (int) digitalRead(ENDSTOP_MAX_PIN));
 
 
 /////////////////////////////////////////////////////////////////////////////

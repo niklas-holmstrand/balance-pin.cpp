@@ -22,3 +22,6 @@ void plot(Args... values) {
   ((Serial.print(':'), Serial.print(static_cast<double>(values), 4)), ...);
   Serial.print("\r\n");
 }
+
+const int NO_CHAR = -1;
+int getChar();

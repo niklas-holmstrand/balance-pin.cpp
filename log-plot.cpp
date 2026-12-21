@@ -30,3 +30,11 @@ void logPrintf(const char* fmt, ...) {
 
   Serial.printf("L-%s\r\n", buf);
 }
+
+int getChar() {
+  if (Serial.available() > 0) {
+    return (int) Serial.read();
+  } 
+
+  return NO_CHAR;
+}

@@ -165,8 +165,15 @@ bool invert_direction = false;
 
 
 int i = 0;
+int inChar;
 static int32_t lastTime;
 void loop() {
+
+  inChar = getChar();
+  if(inChar != NO_CHAR) {
+    logPrintf("Got Character: <%c>", (char) inChar);
+  }
+
 
   // Delay, make sure to start on even intervals
   static uint32_t next = micros();

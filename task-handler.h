@@ -1,0 +1,57 @@
+#pragma once
+#include <Arduino.h>
+#include "config.h"
+#include "lin-axis.h"
+// #include "PoleSensor.h"
+// #include "Controller.h"
+// #include "Logger.h"
+// #include "Trajectory.h"
+
+enum class Task : uint8_t { Idle = 0, Homing, Tracking, Balance, Fault };
+
+// Owns the system-level state machine and runs the control tick:
+//   read pole sensor -> build plant state -> produce a command -> hand it to the Axis.
+//
+// tick() runs at a fixed rate (tier 2). The command methods (home(), startSine(), ...)
+// are called from the background loop between ticks, in the same execution context, so
+// no locking is needed. Each returns false and sets message() on refusal.
+class TaskHandler {
+public:
+  void begin(Axis* axis /*, PoleSensor* pole, Controller* controller, Logger* logger*/);
+
+  void tick(float dt);
+
+  bool home();
+  bool stopOrClear();                        // stops motion, or clears a latched fault
+  // bool startSine(float amplitudeM, float freqHz);
+  // bool startMoveTo(float targetM);
+  // bool startDemoTable();
+  // bool startBalance();
+
+  Task        task() const { return task_; }
+  const char* taskName() const;
+  const char* message() const { return message_; }
+  const char* faultReason() const { return faultReason_; }
+  uint32_t    tickCount() const { return tickCount_; }
+
+private:
+//  bool beginTracking(Trajectory& tr);
+  bool fail(const char* msg) { message_ = msg; return false; }
+  void enterFault(const char* reason);
+
+  Axis*       axis_ = nullptr;
+  // PoleSensor* pole_ = nullptr;
+  // Controller* controller_ = nullptr;
+  // Logger*     logger_ = nullptr;
+
+  // SineTrajectory  sine_;
+  // TableTrajectory table_;
+  // const Trajectory* active_ = nullptr;
+
+  Task        task_ = Task::Idle;
+  uint32_t    tickCount_ = 0;
+  uint32_t    startTick_ = 0;
+  float       balanceRefPos_ = 0.0f;
+  const char* message_ = "";
+  const char* faultReason_ = "";
+};

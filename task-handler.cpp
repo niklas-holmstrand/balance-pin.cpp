@@ -1,0 +1,188 @@
+#include "task-handler.h"
+#include "log-plot.h"
+#include <math.h>
+
+void TaskHandler::begin(Axis* axis /*, PoleSensor* pole, Controller* controller, Logger* logger*/) {
+  axis_ = axis;
+  // pole_ = pole;
+  // controller_ = controller;
+  // logger_ = logger;
+  task_ = Task::Idle;
+}
+
+const char* TaskHandler::taskName() const {
+  switch (task_) {
+    case Task::Idle:     return "idle";
+    case Task::Homing:   return "homing";
+    case Task::Tracking: return "tracking";
+    case Task::Balance:  return "balance";
+    case Task::Fault:    return "FAULT";
+  }
+  return "?";
+}
+
+void TaskHandler::enterFault(const char* reason) {
+  task_ = Task::Fault;
+  faultReason_ = reason;
+}
+
+// ---------------------------------------------------------------------------
+//  Tier 2: one control tick. Must be short and must never block.
+// ---------------------------------------------------------------------------
+void TaskHandler::tick(float dt) {
+  // pole_->update(dt);
+
+  // PlantState x;
+  // x.s     = axis_->position();
+  // x.v     = axis_->velocity();
+  // x.theta = pole_->angle();
+  // x.omega = pole_->velocity();
+
+  // float aCmd = 0.0f;
+
+  // Axis-level faults (unexpected end stop, homing timeout) override everything.
+  // if (task_ != Task::Homing && task_ != Task::Fault && axis_->faults() != 0) {
+  //   enterFault("end stop or homing fault");
+  // }
+
+  switch (task_) {
+    case Task::Idle:
+    case Task::Fault:
+//      axis_->commandStop(dt);
+      break;
+
+    case Task::Homing:
+      if (!axis_->updateHoming(dt)) {
+        task_ = Task::Idle;
+        if (!axis_->homed()) enterFault("homing failed");
+      }
+      break;
+
+     case Task::Tracking: break;
+  //   case Task::Tracking: {
+  //     const float t = (float)(tickCount_ - startTick_) * dt;
+  //     if (t > active_->duration()) {
+  //       task_ = Task::Idle;
+  //       axis_->commandStop(dt);
+  //       break;
+  //     }
+  //     const Ref r = active_->sample(t);
+  //     aCmd = controller_->computeTracking(x, r);
+  //     axis_->commandAcceleration(aCmd, dt);
+  //     break;
+  //   }
+
+     case Task::Balance: break;
+  //   case Task::Balance: {
+  //     if (fabsf(x.theta) > POLE_ANGLE_LIMIT_RAD) {
+  //       enterFault("pole angle limit exceeded");
+  //       axis_->commandStop(dt);
+  //       break;
+  //     }
+  //     if (!pole_->valid()) {
+  //       enterFault("pole sensor errors");
+  //       axis_->commandStop(dt);
+  //       break;
+  //     }
+  //     Ref r;
+  //     r.pos = balanceRefPos_;
+  //     aCmd = controller_->computeBalance(x, r);
+  //     axis_->commandAcceleration(aCmd, dt);
+  //     break;
+  //   }
+  // }
+
+  // if (logger_->enabled()) {
+  //   LogSample s;
+  //   s.t_us  = micros();
+  //   s.s     = x.s;
+  //   s.v     = x.v;
+  //   s.theta = x.theta;
+  //   s.omega = x.omega;
+  //   s.a     = aCmd;
+  //   s.task  = (uint8_t)task_;
+  //   logger_->push(s);
+  }
+  tickCount_++;
+}
+
+// ---------------------------------------------------------------------------
+//  Commands (background context, between ticks)
+// ---------------------------------------------------------------------------
+bool TaskHandler::home() {
+  logPrintf("Homing...");
+  if (task_ != Task::Idle) return fail("not idle");
+  axis_->startHoming();
+  task_ = Task::Homing;
+  return true;
+}
+
+// bool TaskHandler::stopOrClear() {
+//   if (task_ == Task::Fault) {
+//     axis_->clearFaults();
+//     task_ = Task::Idle;
+//     return true;
+//   }
+//   if (task_ == Task::Homing) axis_->cancelHoming();
+//   task_ = Task::Idle;
+//   return true;
+// }
+
+// bool TaskHandler::beginTracking(Trajectory& tr) {
+//   if (task_ != Task::Idle)   return fail("not idle");
+//   if (!axis_->homed())       return fail("axis not homed (use 'h')");
+//   if (fabsf(axis_->velocity()) > 0.005f) return fail("axis still moving, try again");
+
+//   tr.setOrigin(axis_->position());
+//   if (!tr.fitsLimits(SOFT_MIN_M, SOFT_MAX_M, axis_->maxVelocity(), 0.9f * A_MAX)) {
+//     return fail("trajectory exceeds position/velocity/acceleration limits");
+//   }
+//   active_ = &tr;
+//   startTick_ = tickCount_;
+//   task_ = Task::Tracking;
+//   return true;
+// }
+
+// bool TaskHandler::startSine(float amplitudeM, float freqHz) {
+//   if (amplitudeM <= 0.0f || freqHz <= 0.0f) return fail("amplitude and frequency must be > 0");
+//   sine_.configure(amplitudeM, freqHz, SINE_RAMP_S);
+//   return beginTracking(sine_);
+// }
+
+// // Smooth point-to-point move: cubic with zero end velocities, duration chosen so the
+// // peak acceleration (6*d/T^2) stays at half of A_MAX and the peak velocity (1.5*d/T)
+// // at half of V_MAX.
+// bool TaskHandler::startMoveTo(float targetM) {
+//   if (task_ != Task::Idle) return fail("not idle");
+//   if (!axis_->homed())     return fail("axis not homed (use 'h')");
+
+//   const float d = targetM - axis_->position();
+//   const float ad = fabsf(d);
+//   if (ad < 1e-4f) return true;
+
+//   float T = sqrtf(12.0f * ad / A_MAX);
+//   const float Tv = 3.0f * ad / V_MAX;
+//   if (Tv > T) T = Tv;
+//   if (T < 0.5f) T = 0.5f;
+
+//   table_.clear();
+//   table_.add(0.0f, 0.0f, 0.0f);
+//   table_.add(T, d, 0.0f);
+//   return beginTracking(table_);
+// }
+
+// bool TaskHandler::startDemoTable() {
+//   table_.loadDemo();
+//   return beginTracking(table_);
+// }
+
+// bool TaskHandler::startBalance() {
+//   if (task_ != Task::Idle)           return fail("not idle");
+//   if (!axis_->homed())               return fail("axis not homed (use 'h')");
+//   if (!controller_->balanceReady())  return fail("no balance gains set (LQR not implemented yet)");
+//   if (!pole_->valid())               return fail("pole sensor not valid");
+//   if (fabsf(pole_->angle()) > 0.5f * POLE_ANGLE_LIMIT_RAD) return fail("pole not near upright");
+//   balanceRefPos_ = axis_->position();
+//   task_ = Task::Balance;
+//   return true;
+// }

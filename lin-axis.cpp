@@ -188,11 +188,6 @@ bool Axis::updateHoming(float dt) {
     homeState_ = HOME_IDLE;
     return false;
   }
-  if (maxHit_) {                              // wrong direction (wiring/DIR_INVERT?)
-    setVelocity(0.0f);
-    homeState_ = HOME_IDLE;
-    return false;
-  }
 
   switch (homeState_) {
     case HOME_SEEK_MIN:
@@ -216,7 +211,7 @@ bool Axis::updateHoming(float dt) {
       break;
 
     case HOME_BACKOFF:
-      driveToVelocity(-HOME_SPEED_M_S, dt, HOME_ACCEL_M_S2);
+      driveToVelocity(-HOME_SPEED_M_S * 2, dt, HOME_ACCEL_M_S2);
       if (position() < maxPosM_ / 2. && !minPressed()) {
         setVelocity(0.0f);
         minHit_ = false;

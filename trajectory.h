@@ -21,7 +21,7 @@ public:
 
   // Samples the trajectory (1 ms steps) and verifies it stays inside the limits.
   // Takes a few milliseconds: call it from the background context, not from a tick.
-  bool fitsLimits(float posMin, float posMax, float vMax, float aMax) const;
+  int fitsLimits(float posMin, float posMax, float vMax, float aMax) const;
 
 protected:
   virtual Ref sampleRel(float t) const = 0;

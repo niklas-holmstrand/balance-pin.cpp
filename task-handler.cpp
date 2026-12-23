@@ -48,7 +48,7 @@ void TaskHandler::tick(float dt) {
   switch (task_) {
     case Task::Idle:
     case Task::Fault:
-//      axis_->commandStop(dt);
+      axis_->commandStop(dt);
       break;
 
     case Task::Homing:
@@ -138,8 +138,11 @@ bool TaskHandler::beginTracking(Trajectory& tr) {
   if (fabsf(axis_->velocity()) > 0.005f) return fail("axis still moving, try again");
 
   tr.setOrigin(axis_->position());
-  if (!tr.fitsLimits(SOFT_MIN_M, axis_->maxPosition(), axis_->maxVelocity(), 0.9f * A_MAX)) {
-    return fail("trajectory exceeds position/velocity/acceleration limits");
+  switch(tr.fitsLimits(SOFT_MIN_M, axis_->maxPosition(), axis_->maxVelocity(), 0.9f * A_MAX)) {
+    case 1:   return fail("trajectory exceeds position limits");
+    case 2:   return fail("trajectory exceeds velocity limits");
+    case 3:   return fail("trajectory exceeds acceleration limits");
+    default: break;
   }
   activeTrajectory_ = &tr;
   startTick_ = tickCount_;

@@ -6,16 +6,16 @@ constexpr float PI_F = 3.14159265f;
 }
 
 // ---------------------------------------------------------------------------
-bool Trajectory::fitsLimits(float posMin, float posMax, float vMax, float aMax) const {
+int Trajectory::fitsLimits(float posMin, float posMax, float vMax, float aMax) const {
   const float horizon = checkHorizon();
   const float dt = 0.001f;
   for (float t = 0.0f; t <= horizon; t += dt) {
     const Ref r = sample(t);
-    if (r.pos < posMin || r.pos > posMax) return false;
-    if (fabsf(r.vel) > vMax) return false;
-    if (fabsf(r.acc) > aMax) return false;
+    if (r.pos < posMin || r.pos > posMax) return 1;
+    if (fabsf(r.vel) > vMax) return 2;
+    if (fabsf(r.acc) > aMax) return 3;
   }
-  return true;
+  return 0;
 }
 
 // ---------------------------------------------------------------------------

@@ -16,6 +16,10 @@ static uint32_t nextTickUs = 0; // Tier2, time for next tick
 static uint32_t tickMaxUs  = 0; // Tier2, longest duration of a tick-execution
 static uint32_t overruns   = 0; // Tier2, n ticks not executed on time
 
+
+float sinFq = 1;
+float sinAmplM = 0.02;
+
 FASTRUN void stepIsr() { axis.stepIsr(); }
 
 
@@ -28,6 +32,10 @@ static void printHelp() {
   logPrintf("  h                 home against the MIN & MAX end stops");
   logPrintf("  g <pos_m>         smooth move to absolute position");
   logPrintf("  s <amp_m> <Hz>    sine motion around the current position");
+  logPrintf("  i [m]             Increase sin frequency");
+  logPrintf("  u [m]             Decrease sin frequency");
+  logPrintf("  k [m]             Increase sin amplitude");
+  logPrintf("  j [m]             Decrease sin amplitude");
   // logPrintf("  m                 demo waypoint trajectory");
   // logPrintf("  b                 balance (needs LQR gains)");
   // logPrintf("  c                 calibrate: hold the pole upright, then send c");
@@ -64,9 +72,41 @@ static void handleLine(char* line) {
     case 'h': ok = tasks.home(); break;
     case 'x': ok = tasks.stopOrClear(); break;
     case 's': {
-      float amp = 0.0f, freq = 0.0f;
-      if (sscanf(line + 1, "%f %f", &amp, &freq) != 2) { logPrintf("usage: s <amp_m> <Hz>"); return; }
-      ok = tasks.startSine(amp, freq);
+      if (sscanf(line + 1, "%f %f", &sinAmplM, &sinFq) != 2) { sinAmplM = 0.04; sinFq = 1; }
+      logPrintf("Starts sin move;  ampl: %.3f fq: %.2f around %.3f",sinAmplM, sinFq, axis.position());
+      ok = tasks.startSine(sinAmplM, sinFq);
+      break;
+    }
+    case 'i': {
+      float mult = 0.;
+      if (sscanf(line + 1, "%f", &mult) != 1) { mult = 1.05; }
+      sinFq *= mult;
+      logPrintf("Increased sin fq: %.2f", sinFq);
+      ok = tasks.startSine(sinAmplM, sinFq);
+      break;
+    }
+    case 'u': {
+      float mult = 0.;
+      if (sscanf(line + 1, "%f", &mult) != 1) { mult = 0.95; }
+      sinFq *= mult;
+      logPrintf("Decreased sin fq: %.2f", sinFq);
+      ok = tasks.startSine(sinAmplM, sinFq);
+      break;
+    }
+    case 'k': {
+      float mult = 0.;
+      if (sscanf(line + 1, "%f", &mult) != 1) { mult = 1.1; }
+      sinAmplM *= mult;
+      logPrintf("Increased sin ampl: %.3f", sinAmplM);
+      ok = tasks.startSine(sinAmplM, sinFq);
+      break;
+    }
+    case 'j': {
+      float mult = 0.;
+      if (sscanf(line + 1, "%f", &mult) != 1) { mult = 0.9; }
+      sinAmplM *= mult;
+      logPrintf("Increased sin ampl: %.3f", sinAmplM);
+      ok = tasks.startSine(sinAmplM, sinFq);
       break;
     }
     case 'g': {

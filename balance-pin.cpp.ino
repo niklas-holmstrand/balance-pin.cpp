@@ -5,8 +5,10 @@
 #include "log-plot.h"
 #include "as5048a.h"
 #include "lin-axis.h"
+//#include "controller.h"
 
 Axis        axis;
+//Controller  controller;
 TaskHandler tasks;
 IntervalTimer stepTimer;
 
@@ -23,13 +25,13 @@ FASTRUN void stepIsr() { axis.stepIsr(); }
 //
 static void printHelp() {
   logPrintf("Commands:");
-  logPrintf("  h                 home against the MIN end stop");
-  // logPrintf("  g <pos_m>         smooth move to absolute position");
-  // logPrintf("  s <amp_m> <Hz>    sine motion around the current position");
+  logPrintf("  h                 home against the MIN & MAX end stops");
+  logPrintf("  g <pos_m>         smooth move to absolute position");
+  logPrintf("  s <amp_m> <Hz>    sine motion around the current position");
   // logPrintf("  m                 demo waypoint trajectory");
   // logPrintf("  b                 balance (needs LQR gains)");
   // logPrintf("  c                 calibrate: hold the pole upright, then send c");
-  // logPrintf("  x                 stop / clear fault");
+  logPrintf("  x                 stop / clear fault");
   // logPrintf("  l                 toggle CSV logging");
   logPrintf("  p                 print status");
 }
@@ -60,19 +62,19 @@ static void handleLine(char* line) {
   bool ok = true;
   switch (line[0]) {
     case 'h': ok = tasks.home(); break;
-    // case 'x': ok = tasks.stopOrClear(); break;
-    // case 's': {
-    //   float amp = 0.0f, freq = 0.0f;
-    //   if (sscanf(line + 1, "%f %f", &amp, &freq) != 2) { logPrintf("usage: s <amp_m> <Hz>"); return; }
-    //   ok = tasks.startSine(amp, freq);
-    //   break;
-    // }
-    // case 'g': {
-    //   float p = 0.0f;
-    //   if (sscanf(line + 1, "%f", &p) != 1) { logPrintf("usage: g <pos_m>"); return; }
-    //   ok = tasks.startMoveTo(p);
-    //   break;
-    // }
+    case 'x': ok = tasks.stopOrClear(); break;
+    case 's': {
+      float amp = 0.0f, freq = 0.0f;
+      if (sscanf(line + 1, "%f %f", &amp, &freq) != 2) { logPrintf("usage: s <amp_m> <Hz>"); return; }
+      ok = tasks.startSine(amp, freq);
+      break;
+    }
+    case 'g': {
+      float p = 0.0f;
+      if (sscanf(line + 1, "%f", &p) != 1) { logPrintf("usage: g <pos_m>"); return; }
+      ok = tasks.startMoveTo(p);
+      break;
+    }
     // case 'm': ok = tasks.startDemoTable(); break;
     // case 'b': ok = tasks.startBalance(); break;
     // case 'c':

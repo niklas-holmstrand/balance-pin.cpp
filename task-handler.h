@@ -3,9 +3,9 @@
 #include "config.h"
 #include "lin-axis.h"
 // #include "PoleSensor.h"
-// #include "Controller.h"
+ #include "controller.h"
 // #include "Logger.h"
-// #include "Trajectory.h"
+#include "trajectory.h"
 
 enum class Task : uint8_t { Idle = 0, Homing, Tracking, Balance, Fault };
 
@@ -23,8 +23,8 @@ public:
 
   bool home();
   bool stopOrClear();                        // stops motion, or clears a latched fault
-  // bool startSine(float amplitudeM, float freqHz);
-  // bool startMoveTo(float targetM);
+  bool startSine(float amplitudeM, float freqHz);
+  bool startMoveTo(float targetM);
   // bool startDemoTable();
   // bool startBalance();
 
@@ -35,18 +35,18 @@ public:
   uint32_t    tickCount() const { return tickCount_; }
 
 private:
-//  bool beginTracking(Trajectory& tr);
+  bool beginTracking(Trajectory& tr);
   bool fail(const char* msg) { message_ = msg; return false; }
   void enterFault(const char* reason);
 
   Axis*       axis_ = nullptr;
   // PoleSensor* pole_ = nullptr;
-  // Controller* controller_ = nullptr;
+  //Controller* controller_ = nullptr;
   // Logger*     logger_ = nullptr;
 
-  // SineTrajectory  sine_;
-  // TableTrajectory table_;
-  // const Trajectory* active_ = nullptr;
+  SineTrajectory  sine_;
+  TableTrajectory table_;
+  const Trajectory* activeTrajectory_ = nullptr;
 
   Task        task_ = Task::Idle;
   uint32_t    tickCount_ = 0;

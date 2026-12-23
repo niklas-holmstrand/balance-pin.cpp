@@ -1,4 +1,5 @@
 #pragma once
+#include <Arduino.h>
 
 const int STEP_PIN = 2;
 const int DIR_PIN  = 3;
@@ -26,7 +27,7 @@ constexpr float SOFT_MIN_M    = SOFT_MARGIN_M;
 constexpr float V_MAX = 1.0f;   // m/s    (also clamped to what the step ISR can generate)
 constexpr float A_MAX = 2.0f;   // m/s^2  
 // ---- Homing -------------------------------------------------------------------
-constexpr float    HOME_SPEED_M_S     = 0.02f;
+constexpr float    HOME_SPEED_M_S     = 0.04f;
 constexpr float    HOME_ACCEL_M_S2    = 0.5f;
 constexpr uint32_t HOME_TIMEOUT_MS    = 60000;
 
@@ -42,3 +43,5 @@ constexpr uint32_t TMC_UART_BAUD       = 115200;
 constexpr int      RUN_CURRENT_PERCENT = 40;
 constexpr int      HOLD_CURRENT_PERCENT = 20;
 
+// ---- Sine experiment ------------------------------------------------------------
+constexpr float SINE_RAMP_S = 1.0f;   // smooth amplitude fade-in so the motion starts gently

@@ -5,7 +5,7 @@
 void TaskHandler::begin(Axis* axis /*, PoleSensor* pole, Controller* controller, Logger* logger*/) {
   axis_ = axis;
   // pole_ = pole;
-  // controller_ = controller;
+  //controller_ = controller;
   // logger_ = logger;
   task_ = Task::Idle;
 }
@@ -38,7 +38,7 @@ void TaskHandler::tick(float dt) {
   // x.theta = pole_->angle();
   // x.omega = pole_->velocity();
 
-  // float aCmd = 0.0f;
+  float aCmd = 0.0f;
 
   // Axis-level faults (unexpected end stop, homing timeout) override everything.
   // if (task_ != Task::Homing && task_ != Task::Fault && axis_->faults() != 0) {
@@ -58,19 +58,23 @@ void TaskHandler::tick(float dt) {
       }
       break;
 
-     case Task::Tracking: break;
-  //   case Task::Tracking: {
-  //     const float t = (float)(tickCount_ - startTick_) * dt;
-  //     if (t > active_->duration()) {
-  //       task_ = Task::Idle;
-  //       axis_->commandStop(dt);
-  //       break;
-  //     }
-  //     const Ref r = active_->sample(t);
-  //     aCmd = controller_->computeTracking(x, r);
-  //     axis_->commandAcceleration(aCmd, dt);
-  //     break;
-  //   }
+    case Task::Tracking: {
+      const float t = (float)(tickCount_ - startTick_) * dt;
+      if (t > activeTrajectory_->duration()) {
+        task_ = Task::Idle;
+        axis_->commandStop(dt);
+        break;
+      }
+      const Ref r = activeTrajectory_->sample(t);
+      bool TRACKING_OPEN_LOOP = true;
+      if (TRACKING_OPEN_LOOP) {
+        aCmd = (r.vel - axis_->velocity()) / dt;                 // make the axis velocity follow ref.vel
+      } else {
+//        aCmd = controller_->computeTracking(x, r);
+      }
+      axis_->commandAcceleration(aCmd, dt);
+      break;
+    }
 
      case Task::Balance: break;
   //   case Task::Balance: {
@@ -117,59 +121,59 @@ bool TaskHandler::home() {
   return true;
 }
 
-// bool TaskHandler::stopOrClear() {
-//   if (task_ == Task::Fault) {
-//     axis_->clearFaults();
-//     task_ = Task::Idle;
-//     return true;
-//   }
-//   if (task_ == Task::Homing) axis_->cancelHoming();
-//   task_ = Task::Idle;
-//   return true;
-// }
+bool TaskHandler::stopOrClear() {
+  if (task_ == Task::Fault) {
+    axis_->clearFaults();
+    task_ = Task::Idle;
+    return true;
+  }
+  if (task_ == Task::Homing) axis_->cancelHoming();
+  task_ = Task::Idle;
+  return true;
+}
 
-// bool TaskHandler::beginTracking(Trajectory& tr) {
-//   if (task_ != Task::Idle)   return fail("not idle");
-//   if (!axis_->homed())       return fail("axis not homed (use 'h')");
-//   if (fabsf(axis_->velocity()) > 0.005f) return fail("axis still moving, try again");
+bool TaskHandler::beginTracking(Trajectory& tr) {
+  if (task_ != Task::Idle)   return fail("not idle");
+  if (!axis_->homed())       return fail("axis not homed (use 'h')");
+  if (fabsf(axis_->velocity()) > 0.005f) return fail("axis still moving, try again");
 
-//   tr.setOrigin(axis_->position());
-//   if (!tr.fitsLimits(SOFT_MIN_M, SOFT_MAX_M, axis_->maxVelocity(), 0.9f * A_MAX)) {
-//     return fail("trajectory exceeds position/velocity/acceleration limits");
-//   }
-//   active_ = &tr;
-//   startTick_ = tickCount_;
-//   task_ = Task::Tracking;
-//   return true;
-// }
+  tr.setOrigin(axis_->position());
+  if (!tr.fitsLimits(SOFT_MIN_M, axis_->maxPosition(), axis_->maxVelocity(), 0.9f * A_MAX)) {
+    return fail("trajectory exceeds position/velocity/acceleration limits");
+  }
+  activeTrajectory_ = &tr;
+  startTick_ = tickCount_;
+  task_ = Task::Tracking;
+  return true;
+}
 
-// bool TaskHandler::startSine(float amplitudeM, float freqHz) {
-//   if (amplitudeM <= 0.0f || freqHz <= 0.0f) return fail("amplitude and frequency must be > 0");
-//   sine_.configure(amplitudeM, freqHz, SINE_RAMP_S);
-//   return beginTracking(sine_);
-// }
+bool TaskHandler::startSine(float amplitudeM, float freqHz) {
+  if (amplitudeM <= 0.0f || freqHz <= 0.0f) return fail("amplitude and frequency must be > 0");
+  sine_.configure(amplitudeM, freqHz, SINE_RAMP_S);
+  return beginTracking(sine_);
+}
 
-// // Smooth point-to-point move: cubic with zero end velocities, duration chosen so the
-// // peak acceleration (6*d/T^2) stays at half of A_MAX and the peak velocity (1.5*d/T)
-// // at half of V_MAX.
-// bool TaskHandler::startMoveTo(float targetM) {
-//   if (task_ != Task::Idle) return fail("not idle");
-//   if (!axis_->homed())     return fail("axis not homed (use 'h')");
+// Smooth point-to-point move: cubic with zero end velocities, duration chosen so the
+// peak acceleration (6*d/T^2) stays at half of A_MAX and the peak velocity (1.5*d/T)
+// at half of V_MAX.
+bool TaskHandler::startMoveTo(float targetM) {
+  if (task_ != Task::Idle) return fail("not idle");
+  if (!axis_->homed())     return fail("axis not homed (use 'h')");
 
-//   const float d = targetM - axis_->position();
-//   const float ad = fabsf(d);
-//   if (ad < 1e-4f) return true;
+  const float d = targetM - axis_->position();
+  const float ad = fabsf(d);
+  if (ad < 1e-4f) return true;
 
-//   float T = sqrtf(12.0f * ad / A_MAX);
-//   const float Tv = 3.0f * ad / V_MAX;
-//   if (Tv > T) T = Tv;
-//   if (T < 0.5f) T = 0.5f;
+  float T = sqrtf(12.0f * ad / A_MAX);
+  const float Tv = 3.0f * ad / V_MAX;
+  if (Tv > T) T = Tv;
+  if (T < 0.5f) T = 0.5f;
 
-//   table_.clear();
-//   table_.add(0.0f, 0.0f, 0.0f);
-//   table_.add(T, d, 0.0f);
-//   return beginTracking(table_);
-// }
+  table_.clear();
+  table_.add(0.0f, 0.0f, 0.0f);
+  table_.add(T, d, 0.0f);
+  return beginTracking(table_);
+}
 
 // bool TaskHandler::startDemoTable() {
 //   table_.loadDemo();

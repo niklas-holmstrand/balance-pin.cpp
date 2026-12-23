@@ -25,7 +25,7 @@ constexpr float SOFT_MIN_M    = SOFT_MARGIN_M;
 
 // ---- Motion limits (enforced inside Axis) ------------------------------------
 constexpr float V_MAX = 1.0f;   // m/s    (also clamped to what the step ISR can generate)
-constexpr float A_MAX = 2.0f;   // m/s^2  
+constexpr float A_MAX = 3.0f;   // m/s^2  
 // ---- Homing -------------------------------------------------------------------
 constexpr float    HOME_SPEED_M_S     = 0.04f;
 constexpr float    HOME_ACCEL_M_S2    = 0.5f;

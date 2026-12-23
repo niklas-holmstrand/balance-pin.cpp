@@ -191,6 +191,7 @@ void setup() {
 
 
 
+uint32_t tickNr = 0;
 void loop() {
 
   const uint32_t now = micros();
@@ -206,8 +207,22 @@ void loop() {
     }
     const uint32_t t0 = micros();
     tasks.tick(CONTROL_DT);
+
+
+    if(++tickNr % 50 == 0) {                  // Every 50 tick i.e. 20Hz on 1 kHz ticks, plot angle
+      float angle = readAngleDeg() -141.7;
+      if(angle < 0.0) {
+        angle += 360.0;
+      }
+      angle -= 180.0;
+      plot(32. * angle, 60 - angle);
+//      logPrintf("Angle %lf \r\n", angle);
+    }
+
     const uint32_t dur = micros() - t0;
-    if (dur > tickMaxUs) tickMaxUs = dur;
+    if (dur > tickMaxUs) 
+      tickMaxUs = dur;
+
     return;
   }
 

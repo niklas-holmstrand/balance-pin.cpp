@@ -71,9 +71,9 @@ uint16_t readAngleRaw() {
     logPrintf("Error flag rotation encoder\r\n");
   }
 
-  if(abs(angle-lastAngle) > 50) {
-    logPrintf("Angle step %d %d\r\n", lastAngle, angle);
-  }
+  // if(abs(angle-lastAngle) > 50) {
+  //   logPrintf("Angle step %d %d\r\n", lastAngle, angle);
+  // }
 
 
 //  digitalWrite(CS_PIN, HIGH);

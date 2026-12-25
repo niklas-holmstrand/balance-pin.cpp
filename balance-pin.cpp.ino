@@ -175,6 +175,16 @@ void setup() {
   as5048Init();
 
   axis.begin();
+  // int retry = 10;
+  // do {
+  //   axis.begin();
+  //   if(axis.driverOk()) {       // If power up and UART ok
+  //     break;                    // done, break out of loop
+  //   }
+
+  //   logPrintf("Stepper driver not ready wait for retry...");
+  //   delay(1000);  
+  // } while(--retry > 0);
 
 
 //  pole.begin();

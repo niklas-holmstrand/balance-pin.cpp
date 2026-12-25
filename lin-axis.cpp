@@ -17,35 +17,49 @@ void Axis::begin() {
   pinMode(ENDSTOP_MAX_PIN, INPUT_PULLUP);
   pinMode(STEP_PIN, OUTPUT);
   pinMode(DIR_PIN, OUTPUT);
+
+  digitalWriteFast(EN_PIN, HIGH);
   pinMode(EN_PIN, OUTPUT);
 
   digitalWriteFast(STEP_PIN, LOW);
   digitalWriteFast(DIR_PIN, (true != DIR_INVERT) ? HIGH : LOW);
-  //digitalWrite(EN_PIN, HIGH);                 // driver disabled while configuring
+
 
   // The step ISR emits at most one step per tick; keep 10 % margin.
   const float vHw = 0.9f * (float)STEP_ISR_HZ / STEPS_PER_M;
   vMaxEff_ = fminf(V_MAX, vHw);
 
-  driver_.setHardwareEnablePin(EN_PIN);
-  driver_.setup(Serial1, TMC_UART_BAUD, TMC2209::SERIAL_ADDRESS_0);
-  delay(100);
-  driverOk_ = driver_.isSetupAndCommunicating();
-  if (driverOk_) {
-    chipVersion_ = driver_.getVersion(); // !! Needed due to known bug in chip!
-    driver_.setRunCurrent(RUN_CURRENT_PERCENT);
-    driver_.setHoldCurrent(HOLD_CURRENT_PERCENT);
-    driver_.enableAutomaticCurrentScaling();
-    driver_.disableStealthChop();                 // SpreadCycle: better torque at speed
-    driver_.setMicrostepsPerStep(MICROSTEPS);
-    driver_.enableAutomaticGradientAdaptation();
-    driver_.enable();
+
+  driver_.setHardwareEnablePin(EN_PIN);        // also sets EN HIGH = motor off
+  driver_.setup(Serial1, TMC_UART_BAUD, TMC2209::SERIAL_ADDRESS_0);  // ONCE only
+  driverOk_ = false;
+
+  while (!driverOk_) {
+    delay(500);
+    chipVersion_ = driver_.getVersion();       // !! Needed due to known bug in chip!
+    if (chipVersion_ == 0x21) {                // version check is also used to check if chip answers: 24 V is on
+      delay(50);
+      driver_.disableStealthChop();            // also restores UART mode
+      driver_.setRunCurrent(RUN_CURRENT_PERCENT);
+      driver_.setHoldCurrent(HOLD_CURRENT_PERCENT);
+      driver_.setMicrostepsPerStep(MICROSTEPS);
+      driver_.enableAutomaticCurrentScaling();
+      driver_.enableAutomaticGradientAdaptation();
+      driverOk_ = driver_.isSetupAndCommunicating();
+    }
+    logPrintf("TMC version 0x%02X, setup %s\r\n",
+              chipVersion_, driverOk_ ? "ok" : "waiting");
   }
+  delay(5);                    // let the chip release the UART line
+  driver_.enable();
+  delay(5);
 
-
-  logPrintf("Hardware disabled (EN pin): ");
-  logPrintf(driver_.hardwareDisabled() ? "yes" : "no");
-
+  TMC2209::Settings s = driver_.getSettings();
+  delay(5);
+  logPrintf("TMC 2209-Software enabled: %s, EN pin: %s, microsteps: %u\r\n",
+            s.software_enabled ? "yes" : "NO",
+            driver_.hardwareDisabled() ? "DISABLED" : "enabled",
+            (unsigned)s.microsteps_per_step);           
 }
 
 // ---------------------------------------------------------------------------

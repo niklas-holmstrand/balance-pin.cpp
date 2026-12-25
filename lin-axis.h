@@ -26,13 +26,18 @@ public:
   void stepIsr();
 
   // ---- Tier 2 ----
+  
+  // Per tick to update velocity
   void commandAcceleration(float a, float dt);   // a in m/s^2, clamped and limit-checked
   void commandStop(float dt);                    // brake to standstill at A_MAX
+  
+  // Homing / change status
   void startHoming();
   bool updateHoming(float dt);                   // true while homing is still running
   void cancelHoming();
   void clearFaults();
 
+  // Getters
   float   position() const;                      // m, from step counting (valid when homed)
   float   velocity() const { return v_; }        // m/s (commanded velocity)
   bool    homed() const { return homed_; }
@@ -45,9 +50,6 @@ public:
   void pollDriver();                             // blocks ~1 ms: call only when idle
   bool driverOk() const { return driverOk_; }
 
-  // dirty temp
-  uint32_t  isrCounter_ = 0;
-  uint32_t  stepCounter_ = 0;
 
 private:
   enum HomeState : uint8_t { HOME_IDLE, HOME_SEEK_MIN, HOME_SEEK_MAX, HOME_BACKOFF };

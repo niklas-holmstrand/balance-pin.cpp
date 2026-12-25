@@ -59,15 +59,12 @@ void Axis::emitStep(bool forward) {
     delayNanoseconds(100);                    // DIR setup time
   }
   digitalWriteFast(STEP_PIN, HIGH);
-  stepCounter_++;
   delayNanoseconds(2000);                      // TMC2209 needs >= ~100 ns
   digitalWriteFast(STEP_PIN, LOW);
   stepPos_ = stepPos_ + (forward ? 1 : -1);
 }
 
 FASTRUN void Axis::stepIsr() {
-
-  isrCounter_++;
 
   acc_ += stepsPerTick_;
   if (acc_ >= 1.0f) {
@@ -125,10 +122,15 @@ void Axis::commandAcceleration(float a, float dt) {
   } else if (v_ < 0.0f) {
     if (pos - stopDist <= SOFT_MIN_M) a = A_MAX;
   }
+
   // At or beyond a limit, never accelerate further outward.
   if (v_ <= 0.0f && pos >= maxPosM_ && a > 0.0f) a = 0.0f;
   if (v_ >= 0.0f && pos <= SOFT_MIN_M && a < 0.0f) a = 0.0f;
 
+  //
+  // "Discretly step" to other velocity. Since dt is small, this happen often
+  // and can approximate a smooth in/decrease of speed.
+  //
   setVelocity(v_ + a * dt);
 }
 

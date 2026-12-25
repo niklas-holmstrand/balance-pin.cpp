@@ -51,9 +51,9 @@ void TaskHandler::tick(float dt) {
   float aCmd = 0.0f;
 
   // Axis-level faults (unexpected end stop, homing timeout) override everything.
-  // if (task_ != Task::Homing && task_ != Task::Fault && axis_->faults() != 0) {
-  //   enterFault("end stop or homing fault");
-  // }
+  if (task_ != Task::Homing && task_ != Task::Fault && axis_->faults() != 0) {
+    enterFault("Emergency stop, Axis fault");
+  }
 
   switch (task_) {
     case Task::Idle:
@@ -78,7 +78,7 @@ void TaskHandler::tick(float dt) {
       const Ref r = activeTrajectory_->sample(t);
       bool TRACKING_OPEN_LOOP = true;
       if (TRACKING_OPEN_LOOP) {
-        aCmd = (r.vel - axis_->velocity()) / dt;                 // make the axis velocity follow ref.vel
+        aCmd = (r.vel - axis_->velocity()) / dt;                 // P-regulator but with a P that makes v-next = r.vel in Axis. Clamps to A_MAX.
       } else {
 //        aCmd = controller_->computeTracking(x, r);
       }

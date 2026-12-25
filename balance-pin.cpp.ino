@@ -55,7 +55,6 @@ static void printStatus() {
   logPrintf(" pos= %.4f", axis.position());
   logPrintf(" vel= %.3f", axis.velocity());
   logPrintf(" maxPosition = %.3f", axis.maxPosition());
-  logPrintf(" isr/step %d %d", (int) axis.isrCounter_, (int) axis.stepCounter_);
   // logPrintf(" theta=");      logPrintf(pole.angle(), 4);
   // logPrintf(" omega=");      logPrintf(pole.velocity(), 3);
   logPrintf(" driver= %s", axis.driverOk() ? "ok" : "no-uart");

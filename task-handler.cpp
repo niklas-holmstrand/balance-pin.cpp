@@ -1,12 +1,13 @@
 #include "task-handler.h"
 #include "log-plot.h"
+#include "as5048a.h"
 #include <math.h>
 
-void TaskHandler::begin(Axis* axis /*, PoleSensor* pole, Controller* controller, Logger* logger*/) {
+void TaskHandler::begin(Axis* axis /*, PoleSensor* pole, Controller* controller*/, Logger* logger) {
   axis_ = axis;
   // pole_ = pole;
   //controller_ = controller;
-  // logger_ = logger;
+  logger_ = logger;
   task_ = Task::Idle;
 }
 
@@ -32,9 +33,18 @@ void TaskHandler::enterFault(const char* reason) {
 void TaskHandler::tick(float dt) {
   // pole_->update(dt);
 
-  // PlantState x;
-  // x.s     = axis_->position();
-  // x.v     = axis_->velocity();
+  PlantState x;
+  x.s     = axis_->position();
+  x.v     = axis_->velocity();
+  {
+    float angle = readAngleDeg() -141.7;
+    if(angle < 0.0) {
+      angle += 360.0;
+    }
+    angle -= 180.0;
+    x.theta = angle;
+  }
+  x.omega = 0;
   // x.theta = pole_->angle();
   // x.omega = pole_->velocity();
 
@@ -76,37 +86,38 @@ void TaskHandler::tick(float dt) {
       break;
     }
 
-     case Task::Balance: break;
-  //   case Task::Balance: {
-  //     if (fabsf(x.theta) > POLE_ANGLE_LIMIT_RAD) {
-  //       enterFault("pole angle limit exceeded");
-  //       axis_->commandStop(dt);
-  //       break;
-  //     }
-  //     if (!pole_->valid()) {
-  //       enterFault("pole sensor errors");
-  //       axis_->commandStop(dt);
-  //       break;
-  //     }
-  //     Ref r;
-  //     r.pos = balanceRefPos_;
-  //     aCmd = controller_->computeBalance(x, r);
-  //     axis_->commandAcceleration(aCmd, dt);
-  //     break;
-  //   }
-  // }
-
-  // if (logger_->enabled()) {
-  //   LogSample s;
-  //   s.t_us  = micros();
-  //   s.s     = x.s;
-  //   s.v     = x.v;
-  //   s.theta = x.theta;
-  //   s.omega = x.omega;
-  //   s.a     = aCmd;
-  //   s.task  = (uint8_t)task_;
-  //   logger_->push(s);
+    case Task::Balance: break;
+    // case Task::Balance: {
+    //   if (fabsf(x.theta) > POLE_ANGLE_LIMIT_RAD) {
+    //     enterFault("pole angle limit exceeded");
+    //     axis_->commandStop(dt);
+    //     break;
+    //   }
+    //   if (!pole_->valid()) {
+    //     enterFault("pole sensor errors");
+    //     axis_->commandStop(dt);
+    //     break;
+    //   }
+    //   Ref r;
+    //   r.pos = balanceRefPos_;
+    //   aCmd = controller_->computeBalance(x, r);
+    //   axis_->commandAcceleration(aCmd, dt);
+    //   break;
+    // }
   }
+
+  if (logger_->enabled()) {
+    LogSample s;
+    s.t_us  = micros();
+    s.s     = x.s;
+    s.v     = x.v;
+    s.theta = x.theta;
+    s.omega = x.omega;
+    s.a     = aCmd;
+    s.task  = (uint8_t)task_;
+    logger_->push(s);
+    }
+
   tickCount_++;
 }
 
@@ -178,10 +189,10 @@ bool TaskHandler::startMoveTo(float targetM) {
   return beginTracking(table_);
 }
 
-// bool TaskHandler::startDemoTable() {
-//   table_.loadDemo();
-//   return beginTracking(table_);
-// }
+bool TaskHandler::startDemoTable() {
+  table_.loadDemo();
+  return beginTracking(table_);
+}
 
 // bool TaskHandler::startBalance() {
 //   if (task_ != Task::Idle)           return fail("not idle");

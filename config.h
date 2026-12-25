@@ -45,3 +45,6 @@ constexpr int      HOLD_CURRENT_PERCENT = 20;
 
 // ---- Sine experiment ------------------------------------------------------------
 constexpr float SINE_RAMP_S = 1.0f;   // smooth amplitude fade-in so the motion starts gently
+
+// ---- Logging ----------------------------------------------------------------------
+constexpr int LOG_BUFFER_SAMPLES = 512;

@@ -71,7 +71,7 @@ void TableTrajectory::loadDemo() {
   add(1.0f,  0.10f, 0.0f);
   add(1.5f,  0.10f, 0.0f);
   add(2.5f, -0.10f, 0.0f);
-  add(3.0f, -0.10f, 0.0f);
+  //add(3.0f, -0.10f, 0.0f);
   add(4.0f,  0.00f, 0.0f);
 }
 

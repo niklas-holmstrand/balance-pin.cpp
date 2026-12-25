@@ -4,7 +4,7 @@
 #include "lin-axis.h"
 // #include "PoleSensor.h"
  #include "controller.h"
-// #include "Logger.h"
+#include "quick-logger.h"
 #include "trajectory.h"
 
 enum class Task : uint8_t { Idle = 0, Homing, Tracking, Balance, Fault };
@@ -17,7 +17,7 @@ enum class Task : uint8_t { Idle = 0, Homing, Tracking, Balance, Fault };
 // no locking is needed. Each returns false and sets message() on refusal.
 class TaskHandler {
 public:
-  void begin(Axis* axis /*, PoleSensor* pole, Controller* controller, Logger* logger*/);
+  void begin(Axis* axis /*, PoleSensor* pole, Controller* controller*/, Logger* logger);
 
   void tick(float dt);
 
@@ -25,7 +25,7 @@ public:
   bool stopOrClear();                        // stops motion, or clears a latched fault
   bool startSine(float amplitudeM, float freqHz);
   bool startMoveTo(float targetM);
-  // bool startDemoTable();
+  bool startDemoTable();
   // bool startBalance();
 
   Task        task() const { return task_; }
@@ -42,7 +42,7 @@ private:
   Axis*       axis_ = nullptr;
   // PoleSensor* pole_ = nullptr;
   //Controller* controller_ = nullptr;
-  // Logger*     logger_ = nullptr;
+  Logger*     logger_ = nullptr;
 
   SineTrajectory  sine_;
   TableTrajectory table_;

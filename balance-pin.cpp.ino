@@ -6,8 +6,10 @@
 #include "as5048a.h"
 #include "lin-axis.h"
 //#include "controller.h"
+#include "quick-logger.h"
 
 Axis        axis;
+Logger      logger;
 //Controller  controller;
 TaskHandler tasks;
 IntervalTimer stepTimer;
@@ -36,11 +38,11 @@ static void printHelp() {
   logPrintf("  u [m]             Decrease sin frequency");
   logPrintf("  k [m]             Increase sin amplitude");
   logPrintf("  j [m]             Decrease sin amplitude");
-  // logPrintf("  m                 demo waypoint trajectory");
+  logPrintf("  m                 demo waypoint trajectory");
   // logPrintf("  b                 balance (needs LQR gains)");
   // logPrintf("  c                 calibrate: hold the pole upright, then send c");
   logPrintf("  x                 stop / clear fault");
-  // logPrintf("  l                 toggle CSV logging");
+  logPrintf("  l                 toggle CSV logging");
   logPrintf("  p                 print status");
 }
 
@@ -60,7 +62,7 @@ static void printStatus() {
 //  logPrintf(" poleErr=");    logPrintf(pole.errorCount());
   logPrintf(" tickMaxUs= %d", tickMaxUs);
   logPrintf(" overruns= %d", overruns);
-//  logPrintf(" logDropped="); logPrintfln(logger.dropped());
+  logPrintf(" logDropped= %d", logger.dropped());
 }
 
 static void handleLine(char* line) {
@@ -115,16 +117,16 @@ static void handleLine(char* line) {
       ok = tasks.startMoveTo(p);
       break;
     }
-    // case 'm': ok = tasks.startDemoTable(); break;
+     case 'm': ok = tasks.startDemoTable(); break;
     // case 'b': ok = tasks.startBalance(); break;
     // case 'c':
     //   pole.calibrateUpright();
     //   logPrintf("pole zero set");
     //   return;
-    // case 'l':
-    //   logger.enable(!logger.enabled());
-    //   logPrintf(logger.enabled() ? "logging on" : "logging off");
-    //   return;
+    case 'l':
+      logger.enable(!logger.enabled());
+      logPrintf(logger.enabled() ? "logging on" : "logging off");
+      return;
     case 'p': printStatus(); return;
     default:  printHelp();   return;
   }
@@ -153,7 +155,7 @@ static void pollSerial() {
 
 static void background() {
   pollSerial();
-//  logger.flush(2);
+  logger.flush(2);
 
   // The UART status read blocks for about a millisecond: only do it when nothing is moving.
   static uint32_t lastPollMs = 0;
@@ -167,10 +169,8 @@ static void background() {
 /////////////////////////////////////////////////////////////////////////////
 
 void setup() {
-  logPlotInit(5.0, {
-    {"Anlge", -100., 100.},
-    {"myTest", 50., 70.}
-    });
+
+  logger.begin();
 
 //  pinMode(LED_BUILTIN, OUTPUT);
   as5048Init();
@@ -179,7 +179,7 @@ void setup() {
 
 
 //  pole.begin();
-  tasks.begin(&axis/*, &pole, &controller, &logger*/);
+  tasks.begin(&axis/*, &pole, &controller*/, &logger);
   
   stepTimer.begin(stepIsr, 1000000.0f / (float)STEP_ISR_HZ);
 
@@ -209,15 +209,15 @@ void loop() {
     tasks.tick(CONTROL_DT);
 
 
-    if(++tickNr % 50 == 0) {                  // Every 50 tick i.e. 20Hz on 1 kHz ticks, plot angle
-      float angle = readAngleDeg() -141.7;
-      if(angle < 0.0) {
-        angle += 360.0;
-      }
-      angle -= 180.0;
-      plot(32. * angle, 60 - angle);
-//      logPrintf("Angle %lf \r\n", angle);
-    }
+//     if(++tickNr % 50 == 0) {                  // Every 50 tick i.e. 20Hz on 1 kHz ticks, plot angle
+//       float angle = readAngleDeg() -141.7;
+//       if(angle < 0.0) {
+//         angle += 360.0;
+//       }
+//       angle -= 180.0;
+//       plot(32. * angle, 60 - angle);
+// //      logPrintf("Angle %lf \r\n", angle);
+//     }
 
     const uint32_t dur = micros() - t0;
     if (dur > tickMaxUs) 

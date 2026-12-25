@@ -1,0 +1,50 @@
+#include "quick-logger.h"
+#include "log-plot.h"
+
+
+void Logger::begin() {
+  logPlotInit(5.0, {
+      {"Pos", 0., .5},
+      {"v", -2. , 2.},
+      {"acc", -3., 3.},
+      {"angle", -45., 45.}
+    });
+}
+
+void Logger::enable(bool on) {
+  if (on && !enabled_) {
+    head_ = tail_ = 0;
+    dropped_ = 0;
+    headerPending_ = true;
+  }
+  enabled_ = on;
+}
+
+void Logger::push(const LogSample& s) {
+  if (!enabled_) return;
+  const uint16_t next = (uint16_t)((head_ + 1) % N);
+  if (next == tail_) {                 // buffer full: drop the sample, never block
+    dropped_++;
+    return;
+  }
+  buf_[head_] = s;
+  head_ = next;
+}
+
+void Logger::flush(int maxLines) {
+  if (headerPending_ && Serial.availableForWrite() >= 80) {
+    logPrintf("t_us,s_m,v_mps,theta_rad,omega_radps,a_cmd_mps2,task");
+    headerPending_ = false;
+  }
+  int lines = 0;
+  while (lines < maxLines && tail_ != head_ && Serial.availableForWrite() >= 96) {
+    const LogSample& s = buf_[tail_];
+    tail_ = (uint16_t)((tail_ + 1) % N);
+    lines++;
+
+    if(++filterCounter %50 == 0) {  // Limit log fq for now
+//      logPrintf("%d, %0.5f, %0.4f, %0.5f, %0.3f, %0.3f, %d", s.t_us, s.s, s.v, s.theta, s.omega, s.a, s.task);
+      plot(s.s, s.v, s.a, s.theta);
+    }
+  }
+}

@@ -34,7 +34,8 @@ void Axis::begin() {
   driver_.setup(Serial1, TMC_UART_BAUD, TMC2209::SERIAL_ADDRESS_0);  // ONCE only
   driverOk_ = false;
 
-  while (!driverOk_) {
+  int retries = 20;
+  while (!driverOk_ && retries-- > 0) {
     delay(500);
     chipVersion_ = driver_.getVersion();       // !! Needed due to known bug in chip!
     if (chipVersion_ == 0x21) {                // version check is also used to check if chip answers: 24 V is on

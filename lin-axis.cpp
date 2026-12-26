@@ -74,7 +74,7 @@ void Axis::emitStep(bool forward) {
     delayNanoseconds(100);                    // DIR setup time
   }
   digitalWriteFast(STEP_PIN, HIGH);
-  delayNanoseconds(2000);                      // TMC2209 needs >= ~100 ns
+  delayNanoseconds(500);                      // TMC2209 needs >= ~100 ns
   digitalWriteFast(STEP_PIN, LOW);
   stepPos_ = stepPos_ + (forward ? 1 : -1);
 }

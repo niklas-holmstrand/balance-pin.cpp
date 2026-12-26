@@ -24,8 +24,8 @@ constexpr float SOFT_MIN_M    = SOFT_MARGIN_M;
 
 
 // ---- Motion limits (enforced inside Axis) ------------------------------------
-constexpr float V_MAX = 1.0f;   // m/s    (also clamped to what the step ISR can generate)
-constexpr float A_MAX = 5.0f;   // m/s^2  
+constexpr float V_MAX = 2.0f;   // m/s    (also clamped to what the step ISR can generate, 100 kHz, 8 uSteps -> ca 2.25 m/s)
+constexpr float A_MAX = 8.0f;   // m/s^2  
 // ---- Homing -------------------------------------------------------------------
 constexpr float    HOME_SPEED_M_S     = 0.04f;
 constexpr float    HOME_ACCEL_M_S2    = 0.5f;
@@ -35,7 +35,7 @@ constexpr uint32_t HOME_TIMEOUT_MS    = 60000;
 constexpr uint32_t CONTROL_HZ          = 1000;
 constexpr uint32_t CONTROL_PERIOD_US   = 1000000UL / CONTROL_HZ;
 constexpr float    CONTROL_DT          = 1.0f / (float)CONTROL_HZ;
-constexpr uint32_t STEP_ISR_HZ         = 50000;   // max step rate is a bit below this
+constexpr uint32_t STEP_ISR_HZ         = 100000;   // max step rate is a bit below this
 constexpr uint32_t BACKGROUND_GUARD_US = 150;     // background work only if this much time is left before the next tick
 
 // ---- TMC2209 driver settings --------------------------------------------------

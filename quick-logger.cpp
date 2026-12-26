@@ -5,8 +5,8 @@
 void Logger::begin() {
   logPlotInit(5.0, {
       {"pos", 0., .5},
-      {"vel", -1. , 1.},
-      {"acc", -3., 3.},
+      {"vel", -1.5 , 1.5},
+      {"acc", -5., 5.},
       {"angle", -45., 45.}
     });
 }

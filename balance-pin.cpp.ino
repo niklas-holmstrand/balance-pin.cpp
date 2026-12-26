@@ -173,7 +173,7 @@ static void handleTaskSequence() {
             break;
           }
           QSequence = Q_QMOVING;
-          if (!tasks.startQuickMove(0.4, 1.2, qTestMoveAcc, 1.8)) { resetSequence("StartQuickMove fail"); }
+          if (!tasks.startQuickMove(0.4, 1.2, qTestMoveAcc, 3.5)) { resetSequence("StartQuickMove fail"); }
           break;
         case Q_QMOVING:
           if(tasks.task() == Task::Tracking) {

@@ -65,8 +65,14 @@ private:
 // Quick move, accelerate - decelerate and optionally limit speed in between
 class QuickMoveTrajectory : public Trajectory {
 public:
+  //
+  // lenght    - Lenght of move, m. Negative number from move in negative direction
+  // maxSpeed  - Limit speed at this speed
+  // acc       - Acceleration m/s2, always postitive number
+  // dec       - Deceleration m/s2, always postitive number
+  // 
+  void configure(float length, float maxSpeed, float acc, float dec);
 
-  void configure(float length, float maxSpeed, float Acc, float Dec);
   float duration() const override;
   float checkHorizon() const override { return duration(); }
 protected:
@@ -77,6 +83,7 @@ private:
   float maxSpeed_;
   float acc_;
   float dec_;
+  float sign_ = 1.0f;   // +1 or -1, direction of the move
 
   float ta_, td_, tc_; // Time for acceleration, deceleration, constant speed
 };

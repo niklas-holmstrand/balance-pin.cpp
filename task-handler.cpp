@@ -153,7 +153,8 @@ bool TaskHandler::beginTracking(Trajectory& tr) {
     case 1:   return fail("trajectory exceeds position limits");
     case 2:   return fail("trajectory exceeds velocity limits");
     case 3:   return fail("trajectory exceeds acceleration limits");
-    default: break;
+    case 4:   return fail("invalid horizon");
+    default:  return fail("unknown reason");
   }
   activeTrajectory_ = &tr;
   startTick_ = tickCount_;

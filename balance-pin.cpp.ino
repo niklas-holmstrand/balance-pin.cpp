@@ -102,10 +102,8 @@ static void handleLine(char* line) {
       break;
     }
     case 'q': {
-
       taskSequence = Q_MOVE_TEST;
       QSequence = Q_DONE;
-
       break;
     }
      case 'm': ok = tasks.startDemoTable(); break;
@@ -151,11 +149,13 @@ static void handleTaskSequence() {
       break;
 
     case Q_MOVE_TEST:
+//      const float startPos = 0.02;
+      const float startPos = 0.45;
       switch (QSequence) {
         case Q_DONE:
           if(axis.homed()) {
             QSequence = Q_MOV_TO_START;
-            if (!tasks.startMoveTo(0.02)) { resetSequence("StartMove fail"); } // duplicated code
+            if (!tasks.startMoveTo(startPos)) { resetSequence("StartMove fail"); } // duplicated code
             break;
           }
           QSequence = Q_HOME;
@@ -166,14 +166,15 @@ static void handleTaskSequence() {
             break;
           }
           QSequence = Q_MOV_TO_START;
-          if (!tasks.startMoveTo(0.02)) { resetSequence("StartMove fail"); }
+          if (!tasks.startMoveTo(startPos)) { resetSequence("StartMove fail"); }
           break;
         case Q_MOV_TO_START:
           if(tasks.task() == Task::Tracking) {
             break;
           }
           QSequence = Q_QMOVING;
-          if (!tasks.startQuickMove(0.4, 1.2, qTestMoveAcc, 3.5)) { resetSequence("StartQuickMove fail"); }
+//          if (!tasks.startQuickMove(0.4, 1.2, qTestMoveAcc, 3.5)) { resetSequence("StartQuickMove fail"); }
+          if (!tasks.startQuickMove(-0.4, 1.2, qTestMoveAcc, 3.5)) { resetSequence("StartQuickMove fail"); }
           break;
         case Q_QMOVING:
           if(tasks.task() == Task::Tracking) {

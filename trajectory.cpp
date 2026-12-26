@@ -24,6 +24,9 @@ int Trajectory::fitsLimits(float posMin, float posMax, float vMax, float aMax) c
       logPrintf("fitsLimits: acc %.3f excceeds %.3f at t: %0.3f", r.acc, aMax, t);
       return 3;
     }
+    if (!isfinite(horizon)) {
+      return 4;
+    }
   }
   return 0;
 }
@@ -124,6 +127,9 @@ void QuickMoveTrajectory::configure(float length, float maxSpeed, float acc, flo
   acc_ = acc;
   dec_ = dec;
 
+  sign_   = (length < 0.0f) ? -1.0f : 1.0f;   // Remember direction for now
+  length_ = fabsf(length);                    // All calculations as for a move in positive direction
+
   // Plan times for move
 
   // First, ignore maxSpeed, calc times
@@ -156,33 +162,29 @@ float QuickMoveTrajectory::duration() const {
 
 Ref QuickMoveTrajectory::sampleRel(float t) const {
   Ref r;
+  const float vPeak   = acc_ * ta_;            // speed actually reached
+  const float accDist = acc_ * sq(ta_) / 2;
 
-  // If still accelerating
-  if(t < ta_) { 
+  if (t < ta_) {                               // accelerating
     r.pos = acc_ * sq(t) / 2;
     r.vel = acc_ * t;
     r.acc = acc_;
-    //logPrintf("QuickMoveTrajectory::sampleRel t:%0.3f, Accelerating, r.p %03f, r.v %03f, r.a %03f", t, r.pos, r.vel, r.acc);
-    return r;
-  }
-  float accDistance = acc_ * sq(ta_) / 2;
-
-  // If in constant speed phase
-  if(t < ta_ + tc_) {
-    r.pos = accDistance + maxSpeed_ * (t - ta_);
-    r.vel = maxSpeed_;
+  } else if (t < ta_ + tc_) {                  // constant speed
+    r.pos = accDist + vPeak * (t - ta_);
+    r.vel = vPeak;
     r.acc = 0;
-    //logPrintf("QuickMoveTrajectory::sampleRel t:%0.3f, ConstSpeed, r.p %03f, r.v %03f, r.a %03f", t, r.pos, r.vel, r.acc);
-    return r;
+  } else {                                     // decelerating
+    const float td = t - ta_ - tc_;
+    r.pos = accDist + vPeak * tc_ + vPeak * td - dec_ * sq(td) / 2;
+    r.vel = vPeak - dec_ * td;
+    r.acc = -dec_;
   }
-  
-  // Assume now decelerating
-  float constDistance = maxSpeed_ * tc_;
-  float reachedSpeed = ta_ * acc_;
-  r.pos = accDistance + constDistance + (t - ta_ - tc_) * reachedSpeed - sq(t - ta_ - tc_) * dec_ / 2;
-  r.vel = reachedSpeed - dec_ * (t - ta_ -tc_); // Reached speed - accumulated deceleration
-  r.acc = -dec_;
-  //logPrintf("QuickMoveTrajectory::sampleRel t:%0.3f, Decelerating, r.p %03f, r.v %03f, r.a %03f", t, r.pos, r.vel, r.acc);
+
+  r.pos *= sign_;
+  r.vel *= sign_;
+  r.acc *= sign_;
+  //logPrintf("QuickMoveTrajectory::sampleRel t:%0.3f, r.p %03f, r.v %03f, r.a %03f", t, r.pos, r.vel, r.acc);
   return r;
-};
+}
+
 

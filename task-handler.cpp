@@ -3,9 +3,9 @@
 #include "as5048a.h"
 #include <math.h>
 
-void TaskHandler::begin(Axis* axis /*, PoleSensor* pole, Controller* controller*/, Logger* logger) {
+void TaskHandler::begin(Axis* axis , PinAngleSensor* pinSensor/*, Controller* controller*/, Logger* logger) {
   axis_ = axis;
-  // pole_ = pole;
+  pinSensor_ = pinSensor;
   //controller_ = controller;
   logger_ = logger;
   task_ = Task::Idle;
@@ -31,22 +31,21 @@ void TaskHandler::enterFault(const char* reason) {
 //  Tier 2: one control tick. Must be short and must never block.
 // ---------------------------------------------------------------------------
 void TaskHandler::tick(float dt) {
-  // pole_->update(dt);
+  pinSensor_->update(dt);
 
   PlantState x;
   x.s     = axis_->position();
   x.v     = axis_->velocity();
-  {
-    float angle = readAngleDeg() -141.7;
-    if(angle < 0.0) {
-      angle += 360.0;
-    }
-    angle -= 180.0;
-    x.theta = angle;
-  }
-  x.omega = 0;
-  // x.theta = pole_->angle();
-  // x.omega = pole_->velocity();
+  // {
+  //   float angle = readAngleDeg() -141.7;
+  //   if(angle < 0.0) {
+  //     angle += 360.0;
+  //   }
+  //   angle -= 180.0;
+  //   x.theta = angle;
+  // }
+  x.theta = pinSensor_->angle();
+  x.omega = pinSensor_->velocity();
 
   float aCmd = 0.0f;
 
@@ -150,6 +149,7 @@ bool TaskHandler::beginTracking(Trajectory& tr) {
 
   tr.setOrigin(axis_->position());
   switch(tr.fitsLimits(SOFT_MIN_M, axis_->maxPosition(), axis_->maxVelocity(), 1.0f * A_MAX)) {
+    case 0:   break;
     case 1:   return fail("trajectory exceeds position limits");
     case 2:   return fail("trajectory exceeds velocity limits");
     case 3:   return fail("trajectory exceeds acceleration limits");

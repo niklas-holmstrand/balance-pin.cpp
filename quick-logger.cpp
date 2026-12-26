@@ -42,9 +42,16 @@ void Logger::flush(int maxLines) {
     tail_ = (uint16_t)((tail_ + 1) % N);
     lines++;
 
+//     float angle = s.theta * 180.0 / 3.141592;;
+    float angle = s.theta + 3.141592;
+    if (angle >= 3.141592) {
+      angle -= 6.28318531;
+    }
+    angle *= 180.0 / 3.141592;
+
     if(++filterCounter %50 == 0) {  // Limit log fq for now
 //      logPrintf("%d, %0.5f, %0.4f, %0.5f, %0.3f, %0.3f, %d", s.t_us, s.s, s.v, s.theta, s.omega, s.a, s.task);
-      plot(s.s, s.v, s.a, s.theta);
+      plot(s.s, s.v, s.a, angle);
     }
   }
 }

@@ -8,6 +8,8 @@ const int ENDSTOP_MIN_PIN = 5;
 const int ENDSTOP_MAX_PIN = 6;
 constexpr int ENDSTOP_ACTIVE_LEVEL = LOW;
 
+const int AS5048A_CS_PIN = 10; // cs for pin agnle sensor as5048
+
 // ---- Mechanics --------------------------------------------------------------
 constexpr float PULLEY_TEETH             = 20.0f;
 constexpr float BELT_PITCH_M             = 0.002f;                       // GT2
@@ -37,6 +39,12 @@ constexpr uint32_t CONTROL_PERIOD_US   = 1000000UL / CONTROL_HZ;
 constexpr float    CONTROL_DT          = 1.0f / (float)CONTROL_HZ;
 constexpr uint32_t STEP_ISR_HZ         = 100000;   // max step rate is a bit below this
 constexpr uint32_t BACKGROUND_GUARD_US = 150;     // background work only if this much time is left before the next tick
+
+// ---- Pin sensor (AS5048A over SPI) -------------------------------------------
+const uint32_t     SPI_CLOCK_HZ = 1000000;   // 1 MHz
+constexpr float    PIN_SIGN               = -1.0f;     // +1 or -1, theta > 0; lean towards positive direction
+constexpr float    POLE_VEL_FILTER_TAU_S  = 0.004f;   // low-pass on the velocity estimate
+constexpr float    POLE_ANGLE_LIMIT_RAD   = 0.45f;    // ~26 deg: balancing is aborted beyond this
 
 // ---- TMC2209 driver settings --------------------------------------------------
 constexpr uint32_t TMC_UART_BAUD       = 115200;

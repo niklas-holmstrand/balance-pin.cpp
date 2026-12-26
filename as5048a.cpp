@@ -1,32 +1,74 @@
 
 #include <SPI.h>
+#include "as5048a.h"
 #include "log-plot.h"
 
 
-const uint32_t SPI_CLOCK_HZ = 1000000;   // 1 MHz
-const int CS_PIN = 10;
+namespace {
+constexpr float PI_F     = 3.14159265f;
+constexpr float TWO_PI_F = 6.28318531f;
 
-bool parityOk(uint16_t v) { return __builtin_parity(v) == 0; }  // even parity over all 16 bits
+// AS5048A frames 
+//   command: bit15 parity (even), bit14 R/W (1 = read), bits13..0 address
+//   0xFFFF = read register 0x3FFF (angle) with parity already included
+//   0x0000 = NOP
+//   reply:  bit15 parity (even over all 16 bits), bit14 error flag, bits13..0 data
+constexpr uint16_t CMD_READ_ANGLE = 0xFFFF;
+constexpr uint16_t CMD_NOP        = 0x0000;
 
-void as5048Init() {
-  pinMode(CS_PIN, OUTPUT);
-  digitalWrite(CS_PIN, HIGH);   // deselect before first use
+inline float wrapPi(float a) {
+  while (a >  PI_F) a -= TWO_PI_F;
+  while (a < -PI_F) a += TWO_PI_F;
+  return a;
+}
+}  // namespace
+
+void PinAngleSensor::begin() {
+  pinMode(AS5048A_CS_PIN, OUTPUT);
+  digitalWrite(AS5048A_CS_PIN, HIGH);
   SPI.begin();
+
+  uint16_t raw;
+  if (readRaw(raw)) {
+    rawRad_ = (float)raw * (TWO_PI_F / 16384.0f);
+  }
+  angle_ = wrapPi(PIN_SIGN * rawRad_ - zeroRad_);
+  prev_ = angle_;
+  omega_ = 0.0f;
+  resetFilter_ = false;
+}
+
+// The AS5048A answers a command in the NEXT frame. Reading twice (command, then NOP)
+// returns the angle sampled at the time of the command, at the cost of ~30 us at 1 MHz.
+bool PinAngleSensor::readRaw(uint16_t& raw) {
+  SPI.beginTransaction(SPISettings(SPI_CLOCK_HZ, MSBFIRST, SPI_MODE1));
+  digitalWriteFast(AS5048A_CS_PIN, LOW);
+  SPI.transfer16(CMD_READ_ANGLE);
+  digitalWriteFast(AS5048A_CS_PIN, HIGH);
+  delayNanoseconds(500);                      // CS must stay high between frames
+  digitalWriteFast(AS5048A_CS_PIN, LOW);
+  const uint16_t reply = SPI.transfer16(CMD_NOP);
+  digitalWriteFast(AS5048A_CS_PIN, HIGH);
+  SPI.endTransaction();
+
+  if (__builtin_parity(reply) != 0) return false;   // parity must be even
+  if (reply & 0x4000) return false;                  // error flag
+  raw = reply & 0x3FFF;
+  return true;
 }
 
 
-
-uint16_t readDiagnostics() {
+uint16_t PinAngleSensor::readDiagnostics() {
   SPI.beginTransaction(SPISettings(SPI_CLOCK_HZ, MSBFIRST, SPI_MODE1));
-  digitalWrite(CS_PIN, LOW);
+  digitalWrite(AS5048A_CS_PIN, LOW);
   
   SPI.transfer16(0x7FFD);          // request diagnostics/AGC
-  digitalWrite(CS_PIN, HIGH);
+  digitalWrite(AS5048A_CS_PIN, HIGH);
   delayMicroseconds(1);
 
-  digitalWrite(CS_PIN, LOW);
+  digitalWrite(AS5048A_CS_PIN, LOW);
   uint16_t resp = SPI.transfer16(0xC000);  // NOP, returns the AGC register
-  digitalWrite(CS_PIN, HIGH);
+  digitalWrite(AS5048A_CS_PIN, HIGH);
 
   SPI.endTransaction();  
 
@@ -46,45 +88,32 @@ uint16_t readDiagnostics() {
   return resp;
 }
 
-
-const uint16_t CMD_READ_ANGLE = 0xFFFF; // read | address 0x3FFF | parity.
-const uint16_t CMD_NOP = 0xC000; // 
-uint16_t readAngleRaw() {
-  static uint16_t lastAngle = 0;
-  SPI.beginTransaction(SPISettings(SPI_CLOCK_HZ, MSBFIRST, SPI_MODE1));
-//  digitalWrite(CS_PIN, LOW);
-  
-  digitalWrite(CS_PIN, LOW);  SPI.transfer16(CMD_READ_ANGLE); digitalWrite(CS_PIN, HIGH);
-  delayMicroseconds(1);
-  digitalWrite(CS_PIN, LOW);  uint16_t reply = SPI.transfer16(CMD_NOP); digitalWrite(CS_PIN, HIGH);
-
-  if (!parityOk(reply) ) { 
-    logPrintf("Parity error rotation encoder\r\n");
-    return lastAngle; 
-  }
-//  uint16_t reply = SPI.transfer16(CMD_READ_ANGLE);
-  //uint16_t reply = 73;
-  bool error = reply & 0x4000;            // error flag
-  uint16_t angle = reply & 0x3FFF;        // 14-bit angle
-
-  if(error) {
-    logPrintf("Error flag rotation encoder\r\n");
+void PinAngleSensor::update(float dt) {
+  uint16_t raw;
+  if (readRaw(raw)) {
+    consecutiveErrors_ = 0;
+    rawRad_ = (float)raw * (TWO_PI_F / 16384.0f);
+  } else {
+    errors_++;
+    if (consecutiveErrors_ < 255) consecutiveErrors_++;
+    // keep the previous raw value
   }
 
-  // if(abs(angle-lastAngle) > 50) {
-  //   logPrintf("Angle step %d %d\r\n", lastAngle, angle);
-  // }
-
-
-//  digitalWrite(CS_PIN, HIGH);
-  SPI.endTransaction();
-  //logPrintf("Raw angle %d \r\n", (int) angle);
-  lastAngle = angle;
-  return angle;
+  const float ang = wrapPi(PIN_SIGN * rawRad_ - zeroRad_);
+  if (resetFilter_) {
+    omega_ = 0.0f;
+    resetFilter_ = false;
+  } else {
+    const float w = wrapPi(ang - prev_) / dt;
+    const float alpha = dt / (POLE_VEL_FILTER_TAU_S + dt);
+    omega_ += alpha * (w - omega_);
+  }
+  prev_ = ang;
+  angle_ = ang;
 }
 
-float readAngleDeg() {
-  return readAngleRaw() * (360.0f / 16384.0f);
+void PinAngleSensor::calibrateUpright() {
+  zeroRad_ = PIN_SIGN * rawRad_;
+  resetFilter_ = true;
 }
-
 

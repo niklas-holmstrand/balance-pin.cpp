@@ -2,22 +2,22 @@
 #include <Arduino.h>
 #include "config.h"
 #include "lin-axis.h"
-// #include "PoleSensor.h"
- #include "controller.h"
+#include "as5048a.h"
+#include "controller.h"
 #include "quick-logger.h"
 #include "trajectory.h"
 
 enum class Task : uint8_t { Idle = 0, Homing, Tracking, Balance, Fault };
 
 // Owns the system-level state machine and runs the control tick:
-//   read pole sensor -> build plant state -> produce a command -> hand it to the Axis.
+//   read pin sensor -> build plant state -> produce a command -> hand it to the Axis.
 //
 // tick() runs at a fixed rate (tier 2). The command methods (home(), startSine(), ...)
 // are called from the background loop between ticks, in the same execution context, so
 // no locking is needed. Each returns false and sets message() on refusal.
 class TaskHandler {
 public:
-  void begin(Axis* axis /*, PoleSensor* pole, Controller* controller*/, Logger* logger);
+  void begin(Axis* axis , PinAngleSensor* pinSensor/*, Controller* controller*/, Logger* logger);
 
   void tick(float dt);
 
@@ -40,10 +40,10 @@ private:
   bool fail(const char* msg) { message_ = msg; return false; }
   void enterFault(const char* reason);
 
-  Axis*       axis_ = nullptr;
-  // PoleSensor* pole_ = nullptr;
+  Axis*             axis_ = nullptr;
+  PinAngleSensor*   pinSensor_ = nullptr;
   //Controller* controller_ = nullptr;
-  Logger*     logger_ = nullptr;
+  Logger*           logger_ = nullptr;
 
   SineTrajectory  sine_;
   TableTrajectory table_;

@@ -13,6 +13,7 @@ Logger      logger;
 //Controller  controller;
 TaskHandler tasks;
 IntervalTimer stepTimer;
+PinAngleSensor pinSensor;
 
 static uint32_t nextTickUs = 0; // Tier2, time for next tick
 static uint32_t tickMaxUs  = 0; // Tier2, longest duration of a tick-execution
@@ -40,7 +41,7 @@ static void printHelp() {
   logPrintf("  s <amp_m> <Hz>    sine motion around the current position");
   logPrintf("  m                 demo waypoint trajectory");
   // logPrintf("  b                 balance (needs LQR gains)");
-  // logPrintf("  c                 calibrate: hold the pole upright, then send c");
+  logPrintf("  c                 calibrate: hold the pin upright, send c");
   logPrintf("  x                 stop / clear fault");
   logPrintf("  l                 toggle CSV logging");
   logPrintf("  q                 test quick move");
@@ -58,10 +59,10 @@ static void printStatus() {
   logPrintf(" pos= %.4f", axis.position());
   logPrintf(" vel= %.3f", axis.velocity());
   logPrintf(" maxPosition = %.3f", axis.maxPosition());
-  // logPrintf(" theta=");      logPrintf(pole.angle(), 4);
-  // logPrintf(" omega=");      logPrintf(pole.velocity(), 3);
+  logPrintf(" theta=%04f", pinSensor.angle());
+  logPrintf(" omega=%03f", pinSensor.velocity());
   logPrintf(" driver= %s", axis.driverOk() ? "ok" : "no-uart");
-//  logPrintf(" poleErr=");    logPrintf(pole.errorCount());
+  logPrintf(" pinSensorErr= %d", pinSensor.errorCount());
   logPrintf(" tickMaxUs= %d", tickMaxUs);
   logPrintf(" overruns= %d", overruns);
   logPrintf(" logDropped= %d", logger.dropped());
@@ -108,10 +109,10 @@ static void handleLine(char* line) {
     }
      case 'm': ok = tasks.startDemoTable(); break;
     // case 'b': ok = tasks.startBalance(); break;
-    // case 'c':
-    //   pole.calibrateUpright();
-    //   logPrintf("pole zero set");
-    //   return;
+    case 'c':
+      pinSensor.calibrateUpright();
+      logPrintf("pinSensor zero set (%0.4f)", pinSensor.getThetaOffset());
+      return;
     case 'l':
       logger.enable(!logger.enabled());
       logPrintf(logger.enabled() ? "logging on" : "logging off");
@@ -189,7 +190,7 @@ static void handleTaskSequence() {
 
 static void resetSequence(String reason)
 {
-  logPrintf("Reset sequence due to: %s", reason.c_str());
+  logPrintf("Reset sequence due to: %s (taskHandler: %s)", reason.c_str(), tasks.message());
   taskSequence = NO_SEQUENCE;
   QSequence = Q_DONE;
 }
@@ -216,11 +217,10 @@ void setup() {
   logger.begin();
 
 //  pinMode(LED_BUILTIN, OUTPUT);
-  as5048Init();
+  pinSensor.begin();
   axis.begin();
 
-//  pole.begin();
-  tasks.begin(&axis/*, &pole, &controller*/, &logger);
+  tasks.begin(&axis, &pinSensor/*, &controller*/, &logger);
   
   stepTimer.begin(stepIsr, 1000000.0f / (float)STEP_ISR_HZ);
 

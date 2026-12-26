@@ -179,7 +179,7 @@ Ref QuickMoveTrajectory::sampleRel(float t) const {
   // Assume now decelerating
   float constDistance = maxSpeed_ * tc_;
   float reachedSpeed = ta_ * acc_;
-  r.pos = accDistance + constDistance + (t - ta_ - tc_) * reachedSpeed - (t - ta_ - tc_) * dec_ / 2;
+  r.pos = accDistance + constDistance + (t - ta_ - tc_) * reachedSpeed - sq(t - ta_ - tc_) * dec_ / 2;
   r.vel = reachedSpeed - dec_ * (t - ta_ -tc_); // Reached speed - accumulated deceleration
   r.acc = -dec_;
   //logPrintf("QuickMoveTrajectory::sampleRel t:%0.3f, Decelerating, r.p %03f, r.v %03f, r.a %03f", t, r.pos, r.vel, r.acc);

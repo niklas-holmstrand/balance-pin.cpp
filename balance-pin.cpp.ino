@@ -19,8 +19,9 @@ static uint32_t tickMaxUs  = 0; // Tier2, longest duration of a tick-execution
 static uint32_t overruns   = 0; // Tier2, n ticks not executed on time
 
 
-static enum  {NO_SEQUENCE, Q_MOVE_TEST} taskSequence = NO_SEQUENCE;
-static enum  {Q_HOME, Q_MOV_TO_START, Q_QMOVING, Q_DONE} QSequence = Q_DONE;
+static enum {NO_SEQUENCE, Q_MOVE_TEST} taskSequence = NO_SEQUENCE;
+static enum {Q_HOME, Q_MOV_TO_START, Q_QMOVING, Q_DONE} QSequence = Q_DONE;
+static float qTestMoveAcc = 2.0;
 
 float sinFq = 1;
 float sinAmplM = 0.02;
@@ -43,6 +44,8 @@ static void printHelp() {
   logPrintf("  x                 stop / clear fault");
   logPrintf("  l                 toggle CSV logging");
   logPrintf("  q                 test quick move");
+  logPrintf("  i                 increase q-test acc");
+  logPrintf("  u                 decrease q-test acc");
   logPrintf("  p                 print status");
 }
 
@@ -88,17 +91,20 @@ static void handleLine(char* line) {
       ok = tasks.startMoveTo(p);
       break;
     }
+    case 'i': {
+      qTestMoveAcc += 0.1;
+      logPrintf("q-testacc increased, now: %.2f", qTestMoveAcc);
+      break;
+    }
+    case 'u': {
+      qTestMoveAcc -= 0.1;
+      logPrintf("q-testacc decreased, now: %.2f", qTestMoveAcc);
+      break;
+    }
     case 'q': {
 
       taskSequence = Q_MOVE_TEST;
       QSequence = Q_DONE;
-
-      //ok = tasks.startQuickMove(0.4, 1.2, 0.5, 1.8);
-      // QuickMoveTrajectory qt;
-      // logPrintf("QuickMoveTrajectory::configure l, vMax, acc, dec, ta, tc,  td, vReach, Da, Dc, Dd, D");
-      // for(float a = 0.2; a <= 5.0; a += 0.2) {
-      //   qt.configure(0.4, 1.2, a, 1.8);
-      // }
 
       break;
     }
@@ -167,7 +173,7 @@ static void handleTaskSequence() {
             break;
           }
           QSequence = Q_QMOVING;
-          if (!tasks.startQuickMove(0.4, 1.2, 2.5, 1.8)) { resetSequence("StartQuickMove fail"); }
+          if (!tasks.startQuickMove(0.4, 1.2, qTestMoveAcc, 1.8)) { resetSequence("StartQuickMove fail"); }
           break;
         case Q_QMOVING:
           if(tasks.task() == Task::Tracking) {

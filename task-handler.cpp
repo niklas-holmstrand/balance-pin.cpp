@@ -149,7 +149,7 @@ bool TaskHandler::beginTracking(Trajectory& tr) {
   if (fabsf(axis_->velocity()) > 0.005f) return fail("axis still moving, try again");
 
   tr.setOrigin(axis_->position());
-  switch(tr.fitsLimits(SOFT_MIN_M, axis_->maxPosition(), axis_->maxVelocity(), 0.9f * A_MAX)) {
+  switch(tr.fitsLimits(SOFT_MIN_M, axis_->maxPosition(), axis_->maxVelocity(), 1.0f * A_MAX)) {
     case 1:   return fail("trajectory exceeds position limits");
     case 2:   return fail("trajectory exceeds velocity limits");
     case 3:   return fail("trajectory exceeds acceleration limits");

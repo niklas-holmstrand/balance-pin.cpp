@@ -116,6 +116,17 @@ static void handleLine(char* line) {
       ok = tasks.startMoveTo(p);
       break;
     }
+    case 'q': {
+
+      ok = tasks.startQuickMove(0.4, 1.2, 0.5, 1.8);
+      // QuickMoveTrajectory qt;
+      // logPrintf("QuickMoveTrajectory::configure l, vMax, acc, dec, ta, tc,  td, vReach, Da, Dc, Dd, D");
+      // for(float a = 0.2; a <= 5.0; a += 0.2) {
+      //   qt.configure(0.4, 1.2, a, 1.8);
+      // }
+
+      break;
+    }
      case 'm': ok = tasks.startDemoTable(); break;
     // case 'b': ok = tasks.startBalance(); break;
     // case 'c':

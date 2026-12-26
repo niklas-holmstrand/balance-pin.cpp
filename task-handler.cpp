@@ -158,6 +158,7 @@ bool TaskHandler::beginTracking(Trajectory& tr) {
   activeTrajectory_ = &tr;
   startTick_ = tickCount_;
   task_ = Task::Tracking;
+  logPrintf("Tracking started, duration %f", tr.duration());
   return true;
 }
 
@@ -187,6 +188,11 @@ bool TaskHandler::startMoveTo(float targetM) {
   table_.add(0.0f, 0.0f, 0.0f);
   table_.add(T, d, 0.0f);
   return beginTracking(table_);
+}
+
+bool TaskHandler::startQuickMove(float length, float maxSpeed, float Acc, float Dec) {
+  quickTraj_.configure(length, maxSpeed, Acc, Dec);
+  return beginTracking(quickTraj_);
 }
 
 bool TaskHandler::startDemoTable() {

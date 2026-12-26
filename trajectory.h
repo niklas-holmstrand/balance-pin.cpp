@@ -60,3 +60,23 @@ private:
   Waypoint wp_[MAX_WAYPOINTS];
   int n_ = 0;
 };
+
+
+// Quick move, accelerate - decelerate and optionally limit speed in between
+class QuickMoveTrajectory : public Trajectory {
+public:
+
+  void configure(float length, float maxSpeed, float Acc, float Dec);
+  float duration() const override;
+  float checkHorizon() const override { return duration(); }
+protected:
+  Ref sampleRel(float t) const override;
+
+private:
+  float length_; 
+  float maxSpeed_;
+  float acc_;
+  float dec_;
+
+  float ta_, td_, tc_; // Time for acceleration, deceleration, constant speed
+};

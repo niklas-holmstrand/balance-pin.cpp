@@ -25,6 +25,7 @@ public:
   bool stopOrClear();                        // stops motion, or clears a latched fault
   bool startSine(float amplitudeM, float freqHz);
   bool startMoveTo(float targetM);
+  bool startQuickMove(float length, float maxSpeed, float acc, float dec);
   bool startDemoTable();
   // bool startBalance();
 
@@ -46,6 +47,7 @@ private:
 
   SineTrajectory  sine_;
   TableTrajectory table_;
+  QuickMoveTrajectory quickTraj_;
   const Trajectory* activeTrajectory_ = nullptr;
 
   Task        task_ = Task::Idle;

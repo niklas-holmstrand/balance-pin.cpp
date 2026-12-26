@@ -19,6 +19,9 @@ static uint32_t tickMaxUs  = 0; // Tier2, longest duration of a tick-execution
 static uint32_t overruns   = 0; // Tier2, n ticks not executed on time
 
 
+static enum  {NO_SEQUENCE, Q_MOVE_TEST} taskSequence = NO_SEQUENCE;
+static enum  {Q_HOME, Q_MOV_TO_START, Q_QMOVING, Q_DONE} QSequence = Q_DONE;
+
 float sinFq = 1;
 float sinAmplM = 0.02;
 
@@ -34,15 +37,12 @@ static void printHelp() {
   logPrintf("  h                 home against the MIN & MAX end stops");
   logPrintf("  g <pos_m>         smooth move to absolute position");
   logPrintf("  s <amp_m> <Hz>    sine motion around the current position");
-  logPrintf("  i [m]             Increase sin frequency");
-  logPrintf("  u [m]             Decrease sin frequency");
-  logPrintf("  k [m]             Increase sin amplitude");
-  logPrintf("  j [m]             Decrease sin amplitude");
   logPrintf("  m                 demo waypoint trajectory");
   // logPrintf("  b                 balance (needs LQR gains)");
   // logPrintf("  c                 calibrate: hold the pole upright, then send c");
   logPrintf("  x                 stop / clear fault");
   logPrintf("  l                 toggle CSV logging");
+  logPrintf("  q                 test quick move");
   logPrintf("  p                 print status");
 }
 
@@ -71,42 +71,14 @@ static void handleLine(char* line) {
   bool ok = true;
   switch (line[0]) {
     case 'h': ok = tasks.home(); break;
-    case 'x': ok = tasks.stopOrClear(); break;
+    case 'x': {
+      resetSequence("Manual stop"); 
+      ok = tasks.stopOrClear(); 
+      break;
+    }
     case 's': {
       if (sscanf(line + 1, "%f %f", &sinAmplM, &sinFq) != 2) { sinAmplM = 0.04; sinFq = 1; }
       logPrintf("Starts sin move;  ampl: %.3f fq: %.2f around %.3f",sinAmplM, sinFq, axis.position());
-      ok = tasks.startSine(sinAmplM, sinFq);
-      break;
-    }
-    case 'i': {
-      float mult = 0.;
-      if (sscanf(line + 1, "%f", &mult) != 1) { mult = 1.05; }
-      sinFq *= mult;
-      logPrintf("Increased sin fq: %.2f", sinFq);
-      ok = tasks.startSine(sinAmplM, sinFq);
-      break;
-    }
-    case 'u': {
-      float mult = 0.;
-      if (sscanf(line + 1, "%f", &mult) != 1) { mult = 0.95; }
-      sinFq *= mult;
-      logPrintf("Decreased sin fq: %.2f", sinFq);
-      ok = tasks.startSine(sinAmplM, sinFq);
-      break;
-    }
-    case 'k': {
-      float mult = 0.;
-      if (sscanf(line + 1, "%f", &mult) != 1) { mult = 1.1; }
-      sinAmplM *= mult;
-      logPrintf("Increased sin ampl: %.3f", sinAmplM);
-      ok = tasks.startSine(sinAmplM, sinFq);
-      break;
-    }
-    case 'j': {
-      float mult = 0.;
-      if (sscanf(line + 1, "%f", &mult) != 1) { mult = 0.9; }
-      sinAmplM *= mult;
-      logPrintf("Increased sin ampl: %.3f", sinAmplM);
       ok = tasks.startSine(sinAmplM, sinFq);
       break;
     }
@@ -118,7 +90,10 @@ static void handleLine(char* line) {
     }
     case 'q': {
 
-      ok = tasks.startQuickMove(0.4, 1.2, 0.5, 1.8);
+      taskSequence = Q_MOVE_TEST;
+      QSequence = Q_DONE;
+
+      //ok = tasks.startQuickMove(0.4, 1.2, 0.5, 1.8);
       // QuickMoveTrajectory qt;
       // logPrintf("QuickMoveTrajectory::configure l, vMax, acc, dec, ta, tc,  td, vReach, Da, Dc, Dd, D");
       // for(float a = 0.2; a <= 5.0; a += 0.2) {
@@ -160,12 +135,63 @@ static void pollSerial() {
   }
 }
 
+static void handleTaskSequence() {
+  if(tasks.task() == Task::Fault) {
+    resetSequence("Stop due to fault");
+  }
 
+  switch (taskSequence) {
+    case NO_SEQUENCE:
+      break;
 
+    case Q_MOVE_TEST:
+      switch (QSequence) {
+        case Q_DONE:
+          if(axis.homed()) {
+            QSequence = Q_MOV_TO_START;
+            if (!tasks.startMoveTo(0.02)) { resetSequence("StartMove fail"); } // duplicated code
+            break;
+          }
+          QSequence = Q_HOME;
+          if (!tasks.home()) {resetSequence("Home fail"); }
+          break;
+        case Q_HOME:
+          if(tasks.task() == Task::Homing) {
+            break;
+          }
+          QSequence = Q_MOV_TO_START;
+          if (!tasks.startMoveTo(0.02)) { resetSequence("StartMove fail"); }
+          break;
+        case Q_MOV_TO_START:
+          if(tasks.task() == Task::Tracking) {
+            break;
+          }
+          QSequence = Q_QMOVING;
+          if (!tasks.startQuickMove(0.4, 1.2, 2.5, 1.8)) { resetSequence("StartQuickMove fail"); }
+          break;
+        case Q_QMOVING:
+          if(tasks.task() == Task::Tracking) {
+            break;
+          }
+          resetSequence("QuickMove done");
+      }
+      break;
+  }
+
+}
+
+static void resetSequence(String reason)
+{
+  logPrintf("Reset sequence due to: %s", reason.c_str());
+  taskSequence = NO_SEQUENCE;
+  QSequence = Q_DONE;
+}
 
 static void background() {
   pollSerial();
   logger.flush(2);
+
+  handleTaskSequence();
 
   // The UART status read blocks for about a millisecond: only do it when nothing is moving.
   static uint32_t lastPollMs = 0;
@@ -184,19 +210,7 @@ void setup() {
 
 //  pinMode(LED_BUILTIN, OUTPUT);
   as5048Init();
-
   axis.begin();
-  // int retry = 10;
-  // do {
-  //   axis.begin();
-  //   if(axis.driverOk()) {       // If power up and UART ok
-  //     break;                    // done, break out of loop
-  //   }
-
-  //   logPrintf("Stepper driver not ready wait for retry...");
-  //   delay(1000);  
-  // } while(--retry > 0);
-
 
 //  pole.begin();
   tasks.begin(&axis/*, &pole, &controller*/, &logger);
@@ -228,16 +242,6 @@ void loop() {
     const uint32_t t0 = micros();
     tasks.tick(CONTROL_DT);
 
-
-//     if(++tickNr % 50 == 0) {                  // Every 50 tick i.e. 20Hz on 1 kHz ticks, plot angle
-//       float angle = readAngleDeg() -141.7;
-//       if(angle < 0.0) {
-//         angle += 360.0;
-//       }
-//       angle -= 180.0;
-//       plot(32. * angle, 60 - angle);
-// //      logPrintf("Angle %lf \r\n", angle);
-//     }
 
     const uint32_t dur = micros() - t0;
     if (dur > tickMaxUs) 

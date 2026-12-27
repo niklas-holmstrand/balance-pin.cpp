@@ -1,5 +1,6 @@
 #include "quick-logger.h"
 #include "log-plot.h"
+#include <math.h>
 
 
 void Logger::begin() {
@@ -7,8 +8,9 @@ void Logger::begin() {
       {"pos, m", 0., .5},
       {"vel, m/s", -1.5 , 1.5},
       {"acc m/s2", -5., 5.},
-      {"angle", -45., 45.},
-      {"angleDot rad/s", -2., 2.}
+      {"angle down deg", -45., 45.},
+      {"theta deg", -25., 25.},
+      {"thetaDot rad/s", -2., 2.}
     });
 }
 
@@ -52,7 +54,7 @@ void Logger::flush(int maxLines) {
 
     if(++filterCounter %50 == 0) {  // Limit log fq for now
 //      logPrintf("%d, %0.5f, %0.4f, %0.5f, %0.3f, %0.3f, %d", s.t_us, s.s, s.v, s.theta, s.omega, s.a, s.task);
-      plot(s.s, s.v, s.a, angle, s.omega);
+      plot(s.s, s.v, s.a, angle, s.theta * 180.0 / 3.141592, s.omega);
     }
   }
 }

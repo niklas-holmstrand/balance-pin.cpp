@@ -133,6 +133,7 @@ bool TaskHandler::home() {
 bool TaskHandler::stopOrClear() {
   if (task_ == Task::Fault) {
     axis_->clearFaults();
+    pinSensor_->clearFaults();
     task_ = Task::Idle;
     return true;
   }
@@ -204,7 +205,7 @@ bool TaskHandler::startBalance() {
   if (task_ != Task::Idle)           return fail("not idle");
   if (!axis_->homed())               return fail("axis not homed (use 'h')");
   if (!controller_->balanceReady())  return fail("no balance gains set (LQR not implemented yet)");
-  if (!pinSensor_->valid())               return fail("pole sensor not valid");
+  if (!pinSensor_->valid())               return fail("pin sensor not valid");
   if (fabsf(pinSensor_->angle()) > 0.5f * POLE_ANGLE_LIMIT_RAD) return fail("pole not near upright");
   balanceRefPos_ = axis_->position();
   task_ = Task::Balance;

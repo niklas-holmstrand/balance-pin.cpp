@@ -20,8 +20,10 @@ static uint32_t tickMaxUs  = 0; // Tier2, longest duration of a tick-execution
 static uint32_t overruns   = 0; // Tier2, n ticks not executed on time
 
 
-static enum {NO_SEQUENCE, Q_MOVE_TEST} taskSequence = NO_SEQUENCE;
+static enum {NO_SEQUENCE, Q_MOVE_TEST, AUTO_BALANCE} taskSequence = NO_SEQUENCE;
 static enum {Q_HOME, Q_MOV_TO_START, Q_QMOVING, Q_DONE} QSequence = Q_DONE;
+static enum {AB_WAITING, AB_BALANCING} ABSequence = AB_WAITING;
+
 static float qTestMoveAcc = 2.0;
 
 float sinFq = 1;
@@ -29,6 +31,7 @@ float sinAmplM = 0.02;
 
 FASTRUN void stepIsr() { axis.stepIsr(); }
 
+float degToRad(float deg) {return deg * 3.1415 / 180.0; };
 
 /////////////////////////////////////////////////////////////////////////////
 //
@@ -67,6 +70,10 @@ static void printStatus() {
   logPrintf(" tickMaxUs= %d", tickMaxUs);
   logPrintf(" overruns= %d", overruns);
   logPrintf(" logDropped= %d", logger.dropped());
+  logPrintf(" sequence= %d Qmove %d AB %d", (int) taskSequence, (int) QSequence, (int) ABSequence);
+  logPrintf(" pinSensor valid= %d", (int) pinSensor.valid());
+  pinSensor.readDiagnostics();
+  
 }
 
 static void handleLine(char* line) {
@@ -108,6 +115,13 @@ static void handleLine(char* line) {
       QSequence = Q_DONE;
       break;
     }
+    case 'a': {
+      logPrintf("Start auto balance...");
+      taskSequence = AUTO_BALANCE;
+      ABSequence = AB_WAITING;
+      break;
+    }
+
     case 'm': ok = tasks.startDemoTable(); break;
     case 'b': ok = tasks.startBalance(); break;
     case 'c':
@@ -142,12 +156,31 @@ static void pollSerial() {
 }
 
 static void handleTaskSequence() {
-  if(tasks.task() == Task::Fault && taskSequence != NO_SEQUENCE) {
+  if(tasks.task() == Task::Fault && taskSequence != NO_SEQUENCE && taskSequence != AUTO_BALANCE) {
     resetSequence("Stop due to fault");
   }
 
   switch (taskSequence) {
     case NO_SEQUENCE:
+      break;
+
+    case AUTO_BALANCE:
+      switch (ABSequence) {
+        case AB_WAITING:
+          tasks.stopOrClear(); 
+          if(fabs(pinSensor.angle()) < degToRad(5.0)) {
+            logPrintf("Activated balance");
+            tasks.startBalance();
+            ABSequence = AB_BALANCING;
+          }
+          break;
+        case AB_BALANCING:
+          if(tasks.task() == Task::Fault) {
+            tasks.stopOrClear(); 
+            ABSequence = AB_WAITING;
+          }
+          break;
+      }
       break;
 
     case Q_MOVE_TEST:

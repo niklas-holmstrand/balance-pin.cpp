@@ -10,7 +10,7 @@ public:
   void begin();
   void update(float dt);          // tier 2: call once per control tick
   uint16_t readDiagnostics();
-
+  void clearFaults() { consecutiveErrors_ = 0; }
   float angle() const    { return angle_; }
   float velocity() const { return omega_; }
   float getThetaOffset() const { return zeroRad_; }

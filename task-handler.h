@@ -17,7 +17,7 @@ enum class Task : uint8_t { Idle = 0, Homing, Tracking, Balance, Fault };
 // no locking is needed. Each returns false and sets message() on refusal.
 class TaskHandler {
 public:
-  void begin(Axis* axis , PinAngleSensor* pinSensor/*, Controller* controller*/, Logger* logger);
+  void begin(Axis* axis , PinAngleSensor* pinSensor, Controller* controller, Logger* logger);
 
   void tick(float dt);
 
@@ -27,7 +27,7 @@ public:
   bool startMoveTo(float targetM);
   bool startQuickMove(float length, float maxSpeed, float acc, float dec);
   bool startDemoTable();
-  // bool startBalance();
+  bool startBalance();
 
   Task        task() const { return task_; }
   const char* taskName() const;
@@ -42,7 +42,7 @@ private:
 
   Axis*             axis_ = nullptr;
   PinAngleSensor*   pinSensor_ = nullptr;
-  //Controller* controller_ = nullptr;
+  Controller* controller_ = nullptr;
   Logger*           logger_ = nullptr;
 
   SineTrajectory  sine_;

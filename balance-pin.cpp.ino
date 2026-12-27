@@ -5,12 +5,12 @@
 #include "log-plot.h"
 #include "as5048a.h"
 #include "lin-axis.h"
-//#include "controller.h"
+#include "controller.h"
 #include "quick-logger.h"
 
 Axis        axis;
 Logger      logger;
-//Controller  controller;
+Controller  controller;
 TaskHandler tasks;
 IntervalTimer stepTimer;
 PinAngleSensor pinSensor;
@@ -40,7 +40,7 @@ static void printHelp() {
   logPrintf("  g <pos_m>         smooth move to absolute position");
   logPrintf("  s <amp_m> <Hz>    sine motion around the current position");
   logPrintf("  m                 demo waypoint trajectory");
-  // logPrintf("  b                 balance (needs LQR gains)");
+  logPrintf("  b                 balance (needs LQR gains)");
   logPrintf("  c                 calibrate: hold the pin upright, send c");
   logPrintf("  x                 stop / clear fault");
   logPrintf("  l                 toggle CSV logging");
@@ -107,8 +107,8 @@ static void handleLine(char* line) {
       QSequence = Q_DONE;
       break;
     }
-     case 'm': ok = tasks.startDemoTable(); break;
-    // case 'b': ok = tasks.startBalance(); break;
+    case 'm': ok = tasks.startDemoTable(); break;
+    case 'b': ok = tasks.startBalance(); break;
     case 'c':
       pinSensor.calibrateUpright();
       logPrintf("pinSensor zero set (%0.4f)", pinSensor.getThetaOffset());
@@ -181,7 +181,8 @@ static void handleTaskSequence() {
           if(tasks.task() == Task::Tracking) {
             break;
           }
-          resetSequence("QuickMove done");
+          QSequence = Q_DONE; // loop
+//          resetSequence("QuickMove done");
       }
       break;
   }
@@ -215,12 +216,13 @@ static void background() {
 void setup() {
 
   logger.begin();
+  controller.setBalanceGains(-29.5f, -20.7f, -75.4f, -10.5f);
 
 //  pinMode(LED_BUILTIN, OUTPUT);
   pinSensor.begin();
   axis.begin();
 
-  tasks.begin(&axis, &pinSensor/*, &controller*/, &logger);
+  tasks.begin(&axis, &pinSensor, &controller, &logger);
   
   stepTimer.begin(stepIsr, 1000000.0f / (float)STEP_ISR_HZ);
 

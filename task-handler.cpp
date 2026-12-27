@@ -3,10 +3,10 @@
 #include "as5048a.h"
 #include <math.h>
 
-void TaskHandler::begin(Axis* axis , PinAngleSensor* pinSensor/*, Controller* controller*/, Logger* logger) {
+void TaskHandler::begin(Axis* axis , PinAngleSensor* pinSensor, Controller* controller, Logger* logger) {
   axis_ = axis;
   pinSensor_ = pinSensor;
-  //controller_ = controller;
+  controller_ = controller;
   logger_ = logger;
   task_ = Task::Idle;
 }
@@ -75,34 +75,33 @@ void TaskHandler::tick(float dt) {
         break;
       }
       const Ref r = activeTrajectory_->sample(t);
-      bool TRACKING_OPEN_LOOP = true;
+      bool TRACKING_OPEN_LOOP = false;
       if (TRACKING_OPEN_LOOP) {
         aCmd = (r.vel - axis_->velocity()) / dt;                 // P-regulator but with a P that makes v-next = r.vel in Axis. Clamps to A_MAX.
       } else {
-//        aCmd = controller_->computeTracking(x, r);
+        aCmd = controller_->computeTracking(x, r);
       }
       axis_->commandAcceleration(aCmd, dt);
       break;
     }
 
-    case Task::Balance: break;
-    // case Task::Balance: {
-    //   if (fabsf(x.theta) > POLE_ANGLE_LIMIT_RAD) {
-    //     enterFault("pole angle limit exceeded");
-    //     axis_->commandStop(dt);
-    //     break;
-    //   }
-    //   if (!pole_->valid()) {
-    //     enterFault("pole sensor errors");
-    //     axis_->commandStop(dt);
-    //     break;
-    //   }
-    //   Ref r;
-    //   r.pos = balanceRefPos_;
-    //   aCmd = controller_->computeBalance(x, r);
-    //   axis_->commandAcceleration(aCmd, dt);
-    //   break;
-    // }
+    case Task::Balance: {
+      if (fabsf(x.theta) > POLE_ANGLE_LIMIT_RAD) {
+        enterFault("pin angle limit exceeded");
+        axis_->commandStop(dt);
+        break;
+      }
+      if (!pinSensor_->valid()) {
+        enterFault("pin sensor errors");
+        axis_->commandStop(dt);
+        break;
+      }
+      Ref r;
+      r.pos = balanceRefPos_;
+      aCmd = controller_->computeBalance(x, r);
+      axis_->commandAcceleration(aCmd, dt);
+      break;
+    }
   }
 
   if (logger_->enabled()) {
@@ -201,13 +200,13 @@ bool TaskHandler::startDemoTable() {
   return beginTracking(table_);
 }
 
-// bool TaskHandler::startBalance() {
-//   if (task_ != Task::Idle)           return fail("not idle");
-//   if (!axis_->homed())               return fail("axis not homed (use 'h')");
-//   if (!controller_->balanceReady())  return fail("no balance gains set (LQR not implemented yet)");
-//   if (!pole_->valid())               return fail("pole sensor not valid");
-//   if (fabsf(pole_->angle()) > 0.5f * POLE_ANGLE_LIMIT_RAD) return fail("pole not near upright");
-//   balanceRefPos_ = axis_->position();
-//   task_ = Task::Balance;
-//   return true;
-// }
+bool TaskHandler::startBalance() {
+  if (task_ != Task::Idle)           return fail("not idle");
+  if (!axis_->homed())               return fail("axis not homed (use 'h')");
+  if (!controller_->balanceReady())  return fail("no balance gains set (LQR not implemented yet)");
+  if (!pinSensor_->valid())               return fail("pole sensor not valid");
+  if (fabsf(pinSensor_->angle()) > 0.5f * POLE_ANGLE_LIMIT_RAD) return fail("pole not near upright");
+  balanceRefPos_ = axis_->position();
+  task_ = Task::Balance;
+  return true;
+}

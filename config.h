@@ -51,6 +51,12 @@ constexpr uint32_t TMC_UART_BAUD       = 115200;
 constexpr int      RUN_CURRENT_PERCENT = 40;
 constexpr int      HOLD_CURRENT_PERCENT = 20;
 
+// ---- Tracking controller (PD + acceleration feedforward on the wagon) ------------
+constexpr float TRACK_WN_RAD_S = 2.0f * 3.14159265f * 4.0f;   // 4 Hz natural frequency
+constexpr float TRACK_ZETA     = 1.0f;
+constexpr float TRACK_KP       = TRACK_WN_RAD_S * TRACK_WN_RAD_S;
+constexpr float TRACK_KD       = 2.0f * TRACK_ZETA * TRACK_WN_RAD_S;
+
 // ---- Sine experiment ------------------------------------------------------------
 constexpr float SINE_RAMP_S = 1.0f;   // smooth amplitude fade-in so the motion starts gently
 

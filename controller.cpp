@@ -1,8 +1,7 @@
 #include "controller.h"
 
 float Controller::computeTracking(const PlantState& x, const Ref& r) const {
-//  return r.acc + TRACK_KP * (r.pos - x.s) + TRACK_KD * (r.vel - x.v);
-  return 0;
+  return r.acc + TRACK_KP * (r.pos - x.s) + TRACK_KD * (r.vel - x.v);
 }
 
 // TODO: LQR. Compute K offline (see the cart-pole model: states [s, v, theta, omega],

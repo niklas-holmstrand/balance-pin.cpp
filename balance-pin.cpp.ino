@@ -56,6 +56,7 @@ static void printStatus() {
     logPrintf(" (%s)", tasks.faultReason());
   }
   logPrintf(" homed= %d", axis.homed() ? 1 : 0);
+  logPrintf(" any axis faults= 0x%0X", axis.faults());
   logPrintf(" pos= %.4f", axis.position());
   logPrintf(" vel= %.3f", axis.velocity());
   logPrintf(" maxPosition = %.3f", axis.maxPosition());
@@ -141,7 +142,7 @@ static void pollSerial() {
 }
 
 static void handleTaskSequence() {
-  if(tasks.task() == Task::Fault) {
+  if(tasks.task() == Task::Fault && taskSequence != NO_SEQUENCE) {
     resetSequence("Stop due to fault");
   }
 

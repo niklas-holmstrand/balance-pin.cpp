@@ -6,6 +6,7 @@
 #include "controller.h"
 #include "quick-logger.h"
 #include "trajectory.h"
+#include "pin-trajectory.h"
 
 enum class Task : uint8_t { Idle = 0, Homing, Tracking, Balance, Fault };
 
@@ -29,6 +30,10 @@ public:
   bool startDemoTable();
   bool startBalance();
 
+  bool startPinSine(float amplitudeM, float freqHz, int cycles);
+  bool startPinSquare(float heightM, float edgeS, float holdS, int cycles);
+
+
   Task        task() const { return task_; }
   const char* taskName() const;
   const char* message() const { return message_; }
@@ -40,6 +45,10 @@ private:
   bool fail(const char* msg) { message_ = msg; return false; }
   void enterFault(const char* reason);
 
+  bool canStartPinMotion();
+  bool beginPinMotion(PinTrajectory& tr);
+  void follow(const Trajectory& tr) { activeTrajectory_ = &tr; startTick_ = tickCount_; }
+
   Axis*             axis_ = nullptr;
   PinAngleSensor*   pinSensor_ = nullptr;
   Controller* controller_ = nullptr;
@@ -49,6 +58,10 @@ private:
   TableTrajectory table_;
   QuickMoveTrajectory quickTraj_;
   const Trajectory* activeTrajectory_ = nullptr;
+
+  PinHoldTrajectory   pinHold_;
+  PinSineTrajectory   pinSine_;
+  PinSquareTrajectory pinSquare_;
 
   Task        task_ = Task::Idle;
   uint32_t    tickCount_ = 0;

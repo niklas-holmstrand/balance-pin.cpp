@@ -43,8 +43,8 @@ constexpr uint32_t BACKGROUND_GUARD_US = 150;     // background work only if thi
 // ---- Pin sensor (AS5048A over SPI) -------------------------------------------
 const uint32_t     SPI_CLOCK_HZ = 1000000;   // 1 MHz
 constexpr float    PIN_SIGN               = -1.0f;     // +1 or -1, theta > 0; lean towards positive direction
-constexpr float    POLE_VEL_FILTER_TAU_S  = 0.004f;   // low-pass on the velocity estimate
-constexpr float    POLE_ANGLE_LIMIT_RAD   = 0.45f;    // ~26 deg: balancing is aborted beyond this
+constexpr float    PIN_VEL_FILTER_TAU_S   = 0.004f;   // low-pass on the velocity estimate
+constexpr float    PIN_ANGLE_LIMIT_RAD    = 0.45f;    // ~26 deg: balancing is aborted beyond this
 
 // ---- TMC2209 driver settings --------------------------------------------------
 constexpr uint32_t TMC_UART_BAUD       = 115200;
@@ -59,6 +59,13 @@ constexpr float TRACK_KD       = 2.0f * TRACK_ZETA * TRACK_WN_RAD_S;
 
 // ---- Sine experiment ------------------------------------------------------------
 constexpr float SINE_RAMP_S = 1.0f;   // smooth amplitude fade-in so the motion starts gently
+
+
+// ---- Trajectories for the balancing pin ------------------------------------------------------------
+constexpr float GRAVITY          = 9.81f;
+constexpr float PIN_L_EFF_M     = 0.205f;
+constexpr float PIN_SINE_RAMP_S = 2.0f;           // fade-in and fade-out
+constexpr float PIN_REF_ACC_MAX = 0.8f * A_MAX;   // the rest is left for corrections
 
 // ---- Logging ----------------------------------------------------------------------
 constexpr int LOG_BUFFER_SAMPLES = 512;

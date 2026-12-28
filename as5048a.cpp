@@ -105,7 +105,7 @@ void PinAngleSensor::update(float dt) {
     resetFilter_ = false;
   } else {
     const float w = wrapPi(ang - prev_) / dt;
-    const float alpha = dt / (POLE_VEL_FILTER_TAU_S + dt);
+    const float alpha = dt / (PIN_VEL_FILTER_TAU_S + dt);
     omega_ += alpha * (w - omega_);
   }
   prev_ = ang;

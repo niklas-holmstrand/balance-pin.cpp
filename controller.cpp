@@ -10,8 +10,8 @@ float Controller::computeTracking(const PlantState& x, const Ref& r) const {
 float Controller::computeBalance(const PlantState& x, const Ref& r) const {
   const float e0 = x.s - r.pos;
   const float e1 = x.v - r.vel;
-  const float e2 = x.theta;
-  const float e3 = x.omega;
+const float e2 = x.theta - r.theta;
+const float e3 = x.omega - r.omega;
   return r.acc - (K_[0] * e0 + K_[1] * e1 + K_[2] * e2 + K_[3] * e3);
 }
 

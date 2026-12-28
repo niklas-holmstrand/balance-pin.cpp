@@ -1,10 +1,12 @@
 #pragma once
 
-// Reference for the cart: position (m), velocity (m/s), acceleration (m/s^2).
+// Reference for the wagon: position (m), velocity (m/s), acceleration (m/s^2). theta and omega are also references for Pin-trajectories
 struct Ref {
   float pos = 0.0f;
   float vel = 0.0f;
-  float acc = 0.0f;
+  float acc = 0.0f;     // feedforward wagon acceleration
+  float theta = 0.0f;
+  float omega = 0.0f;
 };
 
 // Measured plant state used by the controller.

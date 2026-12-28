@@ -86,7 +86,7 @@ void TaskHandler::tick(float dt) {
     }
 
     case Task::Balance: {
-      if (fabsf(x.theta) > POLE_ANGLE_LIMIT_RAD) {
+      if (fabsf(x.theta) > PIN_ANGLE_LIMIT_RAD) {
         enterFault("pin angle limit exceeded");
         axis_->commandStop(dt);
         break;
@@ -96,8 +96,25 @@ void TaskHandler::tick(float dt) {
         axis_->commandStop(dt);
         break;
       }
-      Ref r;
-      r.pos = balanceRefPos_;
+
+      float t = (float)(tickCount_ - startTick_) * dt;
+
+      //
+      // if move is complete switch to stand still
+      // 
+      if (t > activeTrajectory_->duration()) {   // motion finished: stand still again
+        follow(pinHold_);
+        t = 0.0f;
+      }
+
+      //
+      // Let reference follow active trajectory
+      // 
+      const Ref r = activeTrajectory_->sample(t);
+
+      //
+      // Compute current wagon acceleration
+      //
       aCmd = controller_->computeBalance(x, r);
       axis_->commandAcceleration(aCmd, dt);
       break;
@@ -206,8 +223,46 @@ bool TaskHandler::startBalance() {
   if (!axis_->homed())               return fail("axis not homed (use 'h')");
   if (!controller_->balanceReady())  return fail("no balance gains set (LQR not implemented yet)");
   if (!pinSensor_->valid())               return fail("pin sensor not valid");
-  if (fabsf(pinSensor_->angle()) > 0.5f * POLE_ANGLE_LIMIT_RAD) return fail("pole not near upright");
+  if (fabsf(pinSensor_->angle()) > 0.5f * PIN_ANGLE_LIMIT_RAD) return fail("pin not near upright");
+
   balanceRefPos_ = axis_->position();
+
+  // start by standing still
+  pinHold_.setOrigin(balanceRefPos_);
+  follow(pinHold_);
+
   task_ = Task::Balance;
   return true;
+}
+
+
+bool TaskHandler::canStartPinMotion() {
+  if (task_ != Task::Balance)          return fail("not balancing (use 'b' first)");
+  if (activeTrajectory_ != &pinHold_) return fail("a pin motion is already running");
+  return true;
+}
+
+bool TaskHandler::beginPinMotion(PinTrajectory& tr) {
+  tr.setOrigin(balanceRefPos_);
+  const float step = fmaxf(tr.checkHorizon() / 200.0f, 0.001f);
+  if (tr.fitsLimits(SOFT_MIN_M, axis_->maxPosition(), axis_->maxVelocity(),
+                    PIN_REF_ACC_MAX, step) != 0) {
+    return fail("pin motion exceeds limits");
+  }
+  follow(tr);
+  return true;
+}
+
+bool TaskHandler::startPinSine(float amplitudeM, float freqHz, int cycles) {
+  if (amplitudeM <= 0.0f || freqHz <= 0.0f || cycles < 1) return fail("invalid sine parameters");
+  if (!canStartPinMotion()) return false;
+  pinSine_.configure(amplitudeM, freqHz, cycles, PIN_SINE_RAMP_S);
+  return beginPinMotion(pinSine_);
+}
+
+bool TaskHandler::startPinSquare(float heightM, float edgeS, float holdS, int cycles) {
+  if (edgeS <= 0.0f || holdS < 0.0f || cycles < 1) return fail("invalid square parameters");
+  if (!canStartPinMotion()) return false;
+  pinSquare_.configure(heightM, edgeS, holdS, cycles);
+  return beginPinMotion(pinSquare_);
 }

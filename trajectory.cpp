@@ -7,9 +7,9 @@ constexpr float PI_F = 3.14159265f;
 }
 
 // ---------------------------------------------------------------------------
-int Trajectory::fitsLimits(float posMin, float posMax, float vMax, float aMax) const {
+int Trajectory::fitsLimits(float posMin, float posMax, float vMax, float aMax, float step) const {
   const float horizon = checkHorizon();
-  const float dt = 0.001f;
+  const float dt = step;
   for (float t = 0.0f; t <= horizon; t += dt) {
     const Ref r = sample(t);
     if (r.pos < posMin || r.pos > posMax) {

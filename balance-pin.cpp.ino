@@ -51,6 +51,8 @@ static void printHelp() {
   logPrintf("  i                 increase q-test acc");
   logPrintf("  u                 decrease q-test acc");
   logPrintf("  p                 print status");
+  logPrintf("  w                      start following sin balance trajectory");
+  logPrintf("  r [length, motionTime] start following square balance trajectory");
 }
 
 static void printStatus() {
@@ -124,6 +126,19 @@ static void handleLine(char* line) {
 
     case 'm': ok = tasks.startDemoTable(); break;
     case 'b': ok = tasks.startBalance(); break;
+
+    case 'w':
+      float ampl, freq;
+      if (sscanf(line + 1, "%f %f", &ampl, &freq) != 2) { ampl = 0.12; freq = 0.8; }
+      logPrintf("sin balance move ampl:%f  freq: %f", ampl, freq);
+      ok = tasks.startPinSine(ampl, freq, 5); break; 
+
+    case 'r':
+      float length, motionTime;
+      if (sscanf(line + 1, "%f %f", &length, &motionTime) != 2) { length = 0.25; motionTime = 0.95; }
+      logPrintf("square balance move lenght:%f  motionTime: %f", length, motionTime);
+      ok = tasks.startPinSquare(length, motionTime, 1.0f, 5); break;
+
     case 'c':
       pinSensor.calibrateUpright();
       logPrintf("pinSensor zero set (%0.4f)", pinSensor.getThetaOffset());

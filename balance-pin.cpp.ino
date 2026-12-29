@@ -40,6 +40,7 @@ float degToRad(float deg) {return deg * 3.1415 / 180.0; };
 static void printHelp() {
   logPrintf("Commands:");
   logPrintf("  h                 home against the MIN & MAX end stops");
+  logPrintf("  e [e]             swing and strive for pin-energy e");
   logPrintf("  g <pos_m>         smooth move to absolute position");
   logPrintf("  s <amp_m> <Hz>    sine motion around the current position");
   logPrintf("  m                 demo waypoint trajectory");
@@ -100,6 +101,12 @@ static void handleLine(char* line) {
       float p = 0.0f;
       if (sscanf(line + 1, "%f", &p) != 1) { logPrintf("usage: g <pos_m>"); return; }
       ok = tasks.startMoveTo(p);
+      break;
+    }
+    case 'e': {
+      float e = 0.0f;
+      if (sscanf(line + 1, "%f", &e) != 1) { e = -70; }
+      ok = tasks.startControlEnergy(e);
       break;
     }
     case 'i': {

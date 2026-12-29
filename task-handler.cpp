@@ -17,6 +17,7 @@ const char* TaskHandler::taskName() const {
     case Task::Homing:   return "homing";
     case Task::Tracking: return "tracking";
     case Task::Balance:  return "balance";
+    case Task::ControlEnergy:  return "energyControl";
     case Task::Fault:    return "FAULT";
   }
   return "?";
@@ -81,6 +82,18 @@ void TaskHandler::tick(float dt) {
       } else {
         aCmd = controller_->computeTracking(x, r);
       }
+      axis_->commandAcceleration(aCmd, dt);
+      break;
+    }
+
+    case Task::ControlEnergy: {
+      if (!pinSensor_->valid()) {
+        enterFault("pin sensor errors");
+        axis_->commandStop(dt);
+        break;
+      }
+
+      aCmd = controller_->computeEnergyControl(x, targetEnergy_, energyRefPos_);
       axis_->commandAcceleration(aCmd, dt);
       break;
     }
@@ -220,7 +233,7 @@ bool TaskHandler::startDemoTable() {
 
 bool TaskHandler::startBalance() {
   if (task_ != Task::Idle)           return fail("not idle");
-  if (!axis_->homed())               return fail("axis not homed (use 'h')");
+  if (!axis_->homed())               return fail("axis not homed");
   if (!controller_->balanceReady())  return fail("no balance gains set (LQR not implemented yet)");
   if (!pinSensor_->valid())               return fail("pin sensor not valid");
   if (fabsf(pinSensor_->angle()) > 0.5f * PIN_ANGLE_LIMIT_RAD) return fail("pin not near upright");
@@ -232,6 +245,22 @@ bool TaskHandler::startBalance() {
   follow(pinHold_);
 
   task_ = Task::Balance;
+  return true;
+}
+
+
+bool TaskHandler::startControlEnergy(float targetEnergy) {
+  if (!axis_->homed())               return fail("axis not homed");
+  if (!pinSensor_->valid())               return fail("pin sensor not valid");
+
+  targetEnergy_ = targetEnergy;
+
+  if (task_ == Task::Idle) {
+    energyRefPos_ = axis_->position();
+  }
+
+  logPrintf("Start energy swing, e:%.3f refPos %.3f", targetEnergy_, energyRefPos_);
+  task_ = Task::ControlEnergy;
   return true;
 }
 

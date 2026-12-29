@@ -41,6 +41,7 @@ static void printHelp() {
   logPrintf("Commands:");
   logPrintf("  h                 home against the MIN & MAX end stops");
   logPrintf("  e [e]             swing and strive for pin-energy e");
+  logPrintf("  f                 swing up and start balance");
   logPrintf("  g <pos_m>         smooth move to absolute position");
   logPrintf("  s <amp_m> <Hz>    sine motion around the current position");
   logPrintf("  m                 demo waypoint trajectory");
@@ -106,7 +107,11 @@ static void handleLine(char* line) {
     case 'e': {
       float e = 0.0f;
       if (sscanf(line + 1, "%f", &e) != 1) { e = -70; }
-      ok = tasks.startControlEnergy(e);
+      ok = tasks.startControlEnergy(e, false);
+      break;
+    }
+    case 'f': {
+      ok = tasks.startControlEnergy(10, true);
       break;
     }
     case 'i': {

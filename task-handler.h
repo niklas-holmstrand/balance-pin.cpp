@@ -29,7 +29,7 @@ public:
   bool startQuickMove(float length, float maxSpeed, float acc, float dec);
   bool startDemoTable();
   bool startBalance();
-  bool startControlEnergy(float targetEnergy);
+  bool startControlEnergy(float targetEnergy, bool catchPin); // catch = start balance when suitable i.e. swing up
 
   bool startPinSine(float amplitudeM, float freqHz, int cycles);
   bool startPinSquare(float heightM, float edgeS, float holdS, int cycles);
@@ -72,4 +72,5 @@ private:
   float       targetEnergy_ = 0.0f;
   const char* message_ = "";
   const char* faultReason_ = "";
+  bool        catch_ = false;
 };

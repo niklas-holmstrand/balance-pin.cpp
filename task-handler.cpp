@@ -93,8 +93,9 @@ void TaskHandler::tick(float dt) {
         break;
       }
 
-      // temp swing up code, switch to balancing...
-      if(fabs(x.theta) < 0.35 && fabs(x.omega + 6.9 * x.theta) < 1.5) {
+      // IF catching and balancing is requested AND pin is fairly upright and still
+      //   switch to balancing at the same place
+      if(catch_ && fabs(x.theta) < 0.35 && fabs(x.omega + 6.9 * x.theta) < 1.5) {
         task_ = Task::Balance;
         balanceRefPos_ = energyRefPos_;
         pinHold_.setOrigin(balanceRefPos_);
@@ -256,11 +257,12 @@ bool TaskHandler::startBalance() {
 }
 
 
-bool TaskHandler::startControlEnergy(float targetEnergy) {
+bool TaskHandler::startControlEnergy(float targetEnergy, bool catchPin) {
   if (!axis_->homed())               return fail("axis not homed");
-  if (!pinSensor_->valid())               return fail("pin sensor not valid");
+  if (!pinSensor_->valid())          return fail("pin sensor not valid");
 
   targetEnergy_ = targetEnergy;
+  catch_ = catchPin;
 
   if (task_ == Task::Idle) {
     energyRefPos_ = axis_->position();

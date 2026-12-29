@@ -93,6 +93,14 @@ void TaskHandler::tick(float dt) {
         break;
       }
 
+      // temp swing up code, switch to balancing...
+      if(fabs(x.theta) < 0.35 && fabs(x.omega + 6.9 * x.theta) < 1.5) {
+        task_ = Task::Balance;
+        balanceRefPos_ = energyRefPos_;
+        pinHold_.setOrigin(balanceRefPos_);
+        follow(pinHold_);
+      }
+
       aCmd = controller_->computeEnergyControl(x, targetEnergy_, energyRefPos_);
       axis_->commandAcceleration(aCmd, dt);
       break;
@@ -234,8 +242,7 @@ bool TaskHandler::startDemoTable() {
 bool TaskHandler::startBalance() {
   if (task_ != Task::Idle)           return fail("not idle");
   if (!axis_->homed())               return fail("axis not homed");
-  if (!controller_->balanceReady())  return fail("no balance gains set (LQR not implemented yet)");
-  if (!pinSensor_->valid())               return fail("pin sensor not valid");
+  if (!pinSensor_->valid())          return fail("pin sensor not valid");
   if (fabsf(pinSensor_->angle()) > 0.5f * PIN_ANGLE_LIMIT_RAD) return fail("pin not near upright");
 
   balanceRefPos_ = axis_->position();

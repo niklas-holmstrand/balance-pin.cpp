@@ -84,14 +84,14 @@ void PinSquareTrajectory::configure(float heightM, float edgeS, float holdS, int
 }
 
 PointMotion PinSquareTrajectory::samplePoint(float t) const {
-  const float half = edge_ + hold_;
-  const float tc = fmodf(t, 2.0f * half);
-  const bool falling = tc >= half;
+  const float half = edge_ + hold_;         // Half period
+  const float tc = fmodf(t, 2.0f * half);   // Where in the period are we
+  const bool falling = tc >= half;          // Forward or return (=falling)
 
-  PointMotion p = smoothStep(falling ? tc - half : tc, edge_);
-  const float h = falling ? -height_ : height_;
-  p.y  = p.y * h + (falling ? height_ : 0.0f);
-  p.d1 *= h;
+  PointMotion p = smoothStep(falling ? tc - half : tc, edge_);  // Position factor (0..1) and all deriviates at this time
+  const float h = falling ? -height_ : height_;                 // Total movement during edge
+  p.y  = p.y * h + (falling ? height_ / 2 : -height_ / 2);      // Scale target position and offet to get +/- height/2 as rel target
+  p.d1 *= h;                                                    // Scale deriviates as well
   p.d2 *= h;
   p.d3 *= h;
   p.d4 *= h;

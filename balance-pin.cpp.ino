@@ -44,6 +44,7 @@ static void printHelp() {
   logPrintf("  f                 swing up and start balance");
   logPrintf("  g <pos_m>         smooth move to absolute position");
   logPrintf("  s <amp_m> <Hz>    sine motion around the current position");
+  logPrintf("  a                 swing up and balance");
   logPrintf("  m                 demo waypoint trajectory");
   logPrintf("  b                 balance (needs LQR gains)");
   logPrintf("  c                 calibrate: hold the pin upright, send c");
@@ -55,6 +56,8 @@ static void printHelp() {
   logPrintf("  p                 print status");
   logPrintf("  w                      start following sin balance trajectory");
   logPrintf("  r [length, motionTime] start following square balance trajectory");
+  logPrintf("  o                 balance with simple pid-algo");
+  logPrintf("  j  <kp> <kd> <kpo> <kdo>  set pid gains");
 }
 
 static void printStatus() {
@@ -86,6 +89,18 @@ static void handleLine(char* line) {
 
   bool ok = true;
   switch (line[0]) {
+    case 'j': {
+      float kp = 0.0f, kd = 0.0f;
+      float kpo = 0.0f, kdo = 0.0f;
+      if (sscanf(line + 1, "%f %f %f %f", &kp, &kd, &kpo, &kdo) != 4) { kp = -32.0; kd = 3.0; kpo = 4.0; kdo = -0.5; }
+      logPrintf("set pid-balance gains kp: %.3f kd: %.3f kpo: %.3f kdo: %.3f", kp, kd, kpo, kdo);
+      controller.setPidGains(kp, kd, kpo, kdo);
+      break;
+    }
+    case 'o': {
+      ok = tasks.startPidBalance();
+      break;
+    }
     case 'h': ok = tasks.home(); break;
     case 'x': {
       resetSequence("Manual stop"); 

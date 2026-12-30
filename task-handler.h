@@ -8,7 +8,7 @@
 #include "trajectory.h"
 #include "pin-trajectory.h"
 
-enum class Task : uint8_t { Idle = 0, Homing, Tracking, Balance, ControlEnergy, Fault };
+enum class Task : uint8_t { Idle = 0, Homing, Tracking, Balance, PidBalance, ControlEnergy, Fault };
 
 // Owns the system-level state machine and runs the control tick:
 //   read pin sensor -> build plant state -> produce a command -> hand it to the Axis.
@@ -29,6 +29,7 @@ public:
   bool startQuickMove(float length, float maxSpeed, float acc, float dec);
   bool startDemoTable();
   bool startBalance();
+  bool startPidBalance();
   bool startControlEnergy(float targetEnergy, bool catchPin); // catch = start balance when suitable i.e. swing up
 
   bool startPinSine(float amplitudeM, float freqHz, int cycles);

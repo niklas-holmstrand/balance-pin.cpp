@@ -18,6 +18,7 @@ const char* TaskHandler::taskName() const {
     case Task::Tracking: return "tracking";
     case Task::Balance:  return "balance";
     case Task::ControlEnergy:  return "energyControl";
+    case Task::PidBalance:  return "pidBalance";
     case Task::Fault:    return "FAULT";
   }
   return "?";
@@ -103,6 +104,42 @@ void TaskHandler::tick(float dt) {
       }
 
       aCmd = controller_->computeEnergyControl(x, targetEnergy_, energyRefPos_);
+      axis_->commandAcceleration(aCmd, dt);
+      break;
+    }
+
+
+    case Task::PidBalance: {
+      if (fabsf(x.theta) > PIN_ANGLE_LIMIT_RAD) {
+        enterFault("PidBalance pin angle limit exceeded");
+        axis_->commandStop(dt);
+        break;
+      }
+      if (!pinSensor_->valid()) {
+        enterFault("PidBalance pin sensor errors");
+        axis_->commandStop(dt);
+        break;
+      }
+
+      // float t = (float)(tickCount_ - startTick_) * dt;
+
+      // //
+      // // if move is complete switch to stand still
+      // // 
+      // if (t > activeTrajectory_->duration()) {   // motion finished: stand still again
+      //   follow(pinHold_);
+      //   t = 0.0f;
+      // }
+
+      // //
+      // // Let reference follow active trajectory
+      // // 
+      // const Ref r = activeTrajectory_->sample(t);
+
+      //
+      // Compute current wagon acceleration
+      //
+      aCmd = controller_->computePidBalance(x);
       axis_->commandAcceleration(aCmd, dt);
       break;
     }
@@ -253,6 +290,23 @@ bool TaskHandler::startBalance() {
   follow(pinHold_);
 
   task_ = Task::Balance;
+  return true;
+}
+
+
+bool TaskHandler::startPidBalance() {
+  if (task_ != Task::Idle)           return fail("not idle");
+  if (!axis_->homed())               return fail("axis not homed");
+  if (!pinSensor_->valid())          return fail("pin sensor not valid");
+  if (fabsf(pinSensor_->angle()) > 0.5f * PIN_ANGLE_LIMIT_RAD) return fail("pin not near upright");
+
+
+  // // start by standing still
+  // pinHold_.setOrigin(balanceRefPos_);
+  // follow(pinHold_);
+  logPrintf("kp kd refTeta teta omega s v acc");
+
+  task_ = Task::PidBalance;
   return true;
 }
 

@@ -16,27 +16,16 @@ float Controller::computeBalance(const PlantState& x, const Ref& r) const {
   return r.acc - (K_[0] * e0 + K_[1] * e1 + K_[2] * e2 + K_[3] * e3);
 }
 
-// float Controller::computePidBalance(const PlantState& x) const {
-//   float controlAcc = 0;
-//   float tetaTiltAt2dmDeg = 1.0;
-//   float refTeta = (x.s - 0.2) * (-1.0 / 0.2) * tetaTiltAt2dmDeg * 3.14 / 180.0;     // Mimimizing teta, strive into the center
-
-//   controlAcc = (x.theta - refTeta) * pid_Kp_ + x.omega * pid_Kd_ + 6.0 * x.v; // ??? sign of v-term?!?
-
-//   static int i = 0;
-//   if(i++ % 10 == 0) {
-// //    logPrintf("kp: %0.3f kd: %0.3f refTeta: %0.3f teta: %0.3f omega: %0.3f s: %0.3f v: %0.3f acc: %0.3f", pid_Kp_, pid_Kd_, refTeta, x.theta,  x.omega, x.s, x.v, controlAcc);
-//     logPrintf("%0.3f %0.3f %0.3f %0.3f %0.3f %0.3f %0.3f %0.3f", pid_Kp_, pid_Kd_, refTeta, x.theta,  x.omega, x.s, x.v, controlAcc);
-//   }
-
-//   return controlAcc;
-// }
-
+//
+// Simple PID to test balancing with a PID controller
+// Cascaded;
+// Inner loop controls theta
+// Outer loop controls s by leaning pin slightly into center, i.e. it sets ref-theta
+//
 float Controller::computePidBalance(const PlantState& x) const {
   float sRef = 0.2;
   float sErr = sRef - x.s;
   float thetaRef = pid_outer_kp_ * sErr + pid_outer_kd_ * x.v; // Lean pin a little bit to move to center
-  //float thetaRef = 0;
 
   float thetaErr = thetaRef - x.theta;
   float controlAcc = thetaErr * pid_Kp_ + x.omega * pid_Kd_; // Reduce ThetaError by accelerating wagon

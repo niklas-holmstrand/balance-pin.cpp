@@ -19,8 +19,8 @@ public:
 private:
   float pid_Kp_ = -32.0;
   float pid_Kd_ = 3.0;
-  float pid_outer_kp_ = 0.1;
-  float pid_outer_kd_ = -0.2;
+  float pid_outer_kp_ = 0.5;
+  float pid_outer_kd_ = -0.25;
 
   float K_[4] = {0.0f, 0.0f, 0.0f, 0.0f};
   bool  gainsSet_ = false;

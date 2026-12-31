@@ -92,7 +92,7 @@ static void handleLine(char* line) {
     case 'j': {
       float kp = 0.0f, kd = 0.0f;
       float kpo = 0.0f, kdo = 0.0f;
-      if (sscanf(line + 1, "%f %f %f %f", &kp, &kd, &kpo, &kdo) != 4) { kp = -32.0; kd = 3.0; kpo = 4.0; kdo = -0.5; }
+      if (sscanf(line + 1, "%f %f %f %f", &kp, &kd, &kpo, &kdo) != 4) { kp = -32.0; kd = 3.0; kpo = 0.5; kdo = -0.25; }
       logPrintf("set pid-balance gains kp: %.3f kd: %.3f kpo: %.3f kdo: %.3f", kp, kd, kpo, kdo);
       controller.setPidGains(kp, kd, kpo, kdo);
       break;

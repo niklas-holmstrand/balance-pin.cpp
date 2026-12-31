@@ -300,11 +300,10 @@ bool TaskHandler::startPidBalance() {
   if (!pinSensor_->valid())          return fail("pin sensor not valid");
   if (fabsf(pinSensor_->angle()) > 0.5f * PIN_ANGLE_LIMIT_RAD) return fail("pin not near upright");
 
-
   // // start by standing still
   // pinHold_.setOrigin(balanceRefPos_);
   // follow(pinHold_);
-  logPrintf("kp kd refTeta teta omega s v acc");
+  // logPrintf("kp kd refTeta teta omega s v acc");
 
   task_ = Task::PidBalance;
   return true;
